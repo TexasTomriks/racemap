@@ -1,4 +1,4 @@
-/* resolved.c (old) — vulnerable: ctx->iv handed to async request directly. */
+/* resolved.c (old) -- vulnerable: ctx->iv handed to async request directly. */
 #include <crypto/skcipher.h>
 
 static int resolved_enc(struct sk_ctx *ctx, struct skcipher_request *req)

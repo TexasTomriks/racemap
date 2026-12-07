@@ -1,4 +1,4 @@
-/* resolved.c (new) — fixed: ctx->iv snapshotted into a per-request buffer. */
+/* resolved.c (new) -- fixed: ctx->iv snapshotted into a per-request buffer. */
 #include <crypto/skcipher.h>
 
 static int resolved_enc(struct sk_ctx *ctx, struct skcipher_request *req,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# racemap Docker demo — one image, runs anywhere with Docker installed.
+# racemap Docker demo -- one image, runs anywhere with Docker installed.
 #   ./scripts/docker_demo.sh            # build + validate + scan ./kernel + stats
 #   KERNEL=/path/to/linux ./scripts/docker_demo.sh
 set -euo pipefail
@@ -23,7 +23,7 @@ if [ -d "$KERNEL_SRC/net" ] || [ -d "$KERNEL_SRC/crypto" ]; then
         scan /kernel --subsystem net --subsystem crypto --llm heuristic \
         --kernel-version "${KERNEL_VERSION:-6.8}" --json /app/results/docker_scan.json
 else
-    echo "  (no kernel source at $KERNEL_SRC — scanning bundled sample_kernel instead)"
+    echo "  (no kernel source at $KERNEL_SRC -- scanning bundled sample_kernel instead)"
     docker run --rm "$IMAGE" \
         scan tests/sample_kernel --llm heuristic --kernel-version 6.8
 fi

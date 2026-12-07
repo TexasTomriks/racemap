@@ -1,4 +1,4 @@
-"""Part 3 — memory barrier awareness."""
+"""Part 3 -- memory barrier awareness."""
 
 from pathlib import Path
 

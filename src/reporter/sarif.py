@@ -73,7 +73,7 @@ def _result(r: TriageResult) -> dict:
             # so a line matched by more than one rule is reported under the
             # primary id with the others recorded here. Without this a
             # code-scanning view grouping by rule id never learns the row was a
-            # merge — which is the audience Scanner._dedupe() exists for.
+            # merge -- which is the audience Scanner._dedupe() exists for.
             "also_matched_by": c.also_matched_by,
             "also_cve_ids": c.also_cve_ids,
             "container_escape": c.container_escape_potential,

@@ -1,4 +1,4 @@
-# racemap — Linux kernel shared page-cache race scanner with LLM triage.
+# racemap -- Linux kernel shared page-cache race scanner with LLM triage.
 # Single self-contained image: Coccinelle + Semgrep + the racemap CLI.
 #
 #   docker build -t racemap .

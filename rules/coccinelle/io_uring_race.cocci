@@ -1,4 +1,4 @@
-// racemap io_uring advanced — registered buffer (req->imu / io_mapped_ubuf) fed
+// racemap io_uring advanced -- registered buffer (req->imu / io_mapped_ubuf) fed
 // to a crypto or network op without a copy/unpin. Target: fs/io_uring/.
 //
 // Output: // RACEMAP:<file>:<line>:io_mapped_ubuf

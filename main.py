@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""racemap — Linux kernel shared page-cache race condition scanner with LLM triage.
+"""racemap -- Linux kernel shared page-cache race condition scanner with LLM triage.
 
 CLI entry point. Pipeline: static scan (built-in pattern matcher by default, or
 the shipped Coccinelle/Semgrep rules with --external-tools) -> LLM triage
@@ -26,6 +26,16 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+
+# Rich's report (emoji flags: escape/lock/git markers) can crash outright on
+# Windows terminals it detects as "legacy" (observed in Git Bash/mintty,
+# without this even PowerShell's default codepage is fine) -- cp1252 can't
+# encode e.g. U+1F534. Force UTF-8 on our own streams before any Console is
+# constructed; errors="replace" keeps a genuinely incapable terminal from
+# crashing at all, at worst substituting a placeholder glyph.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 import click
 
@@ -109,17 +119,37 @@ def _run_pipeline(
              invoke_without_command=True)
 @click.version_option(__version__, prog_name="racemap")
 @click.option("--update-db", is_flag=True,
-              help="Refresh the patch-gap signature DB from the kernel git history.")
+              help="Refresh the patch-gap signature DB. Set RACEMAP_KERNEL_GIT to a "
+                   "kernel clone to resolve fix commits locally and make no network "
+                   "request; without it the GitHub commits API is queried instead.")
 @click.pass_context
 def cli(ctx, update_db) -> None:
-    """racemap — shared page-cache race scanner with LLM triage."""
+    """racemap -- shared page-cache race scanner with LLM triage."""
     if update_db:
         from src.scanner import db_updater
         result = db_updater.fetch_latest_signatures()
         db_updater.update_local_db(result)
+        # The source and the request count belong in the line: the same flag
+        # either reads a clone and goes nowhere, or talks to an API, and a run
+        # that changed nothing is a correct outcome worth naming as one.
+        state = "already current" if result.get("unchanged") else "updated"
         click.secho(
-            f"DB updated: {result['updated']} signatures refreshed, "
+            f"DB {state}: {result['updated']} signature(s) refreshed, "
+            f"{result.get('new', 0)} new, source={result.get('source')}, "
+            f"{result.get('requests', 0)} request(s), "
             f"last update: {result['timestamp']}", fg="green")
+        if result.get("note"):
+            click.secho(f"  {result['note']}", fg="cyan")
+        # A shipped signature that fires before the fix as often as after it cannot
+        # tell patched from unpatched code, so patch_missing based on it is noise.
+        for cve, a in sorted((result.get("audit") or {}).items()):
+            if not a.get("discriminates"):
+                click.secho(
+                    f"  warning: built-in signature for {cve} does not discriminate "
+                    f"(before={a['before']} after={a['after']} at {a['fix']})",
+                    fg="yellow")
+        for err in result.get("errors", []):
+            click.secho(f"  {err}", fg="yellow")
         ctx.exit(0)
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
@@ -136,7 +166,8 @@ def cli(ctx, update_db) -> None:
                    "local server required. 'auto' tries ollama -> anthropic -> "
                    "openai -> gemini -> heuristic. Selected backend always falls "
                    "back to the offline heuristic if unavailable.")
-@click.option("--ollama-model", default="llama3.2", show_default=True)
+@click.option("--ollama-model", default=None,
+              help="Ollama model tag; defaults to $RACEMAP_OLLAMA_MODEL, else llama3.2.")
 @click.option("--kernel-version", default=None, help="Recorded in the report metadata.")
 @click.option("--json", "json_out", type=click.Path(path_type=Path), default=None,
               help="Write ranked JSON to this path.")

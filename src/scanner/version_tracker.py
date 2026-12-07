@@ -21,7 +21,7 @@ VERSION_DB: dict[str, dict] = {
     # ctx->iv / ctx->info: algif_skcipher IV race (our finding, reported 2026-06-07).
     # Fix accepted by stable maintainers 2026-07-17, queued for 7.1.y/6.18.y/6.12.y/
     # 6.6.y/6.1.y/5.15.y/5.10.y. fixed_in stays None until the fix lands in a
-    # released stable point release — update once a point release ships.
+    # released stable point release -- update once a point release ships.
     "ctx->iv": {"affected": ["6.1", "6.8+"], "fixed_in": None},
     "ctx->info": {"affected": ["6.1", "6.8+"], "fixed_in": None},
     "pipe->bufs[].page": {"affected": ["4.9", "6.8+"], "fixed_in": None},  # splice/pipe

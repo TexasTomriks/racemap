@@ -1,4 +1,4 @@
-"""Heuristic backend: deterministic, fully offline. Always available — used as
+"""Heuristic backend: deterministic, fully offline. Always available -- used as
 the final fallback and as the demo/test default."""
 
 from __future__ import annotations

@@ -5,10 +5,23 @@ chain-of-thought reasoning steps."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from src.models import ScanReport, TriageResult, Verdict
 from src.scanner import version_tracker
+
+# Whether an export may carry the last committer's email address.
+#
+# Off unless RACEMAP_EXPORT_AUTHOR_EMAIL is set to 1/true/yes. The address is read
+# from git log and stays on the Candidate, so anything in-process can still use
+# it; what this governs is the JSON that leaves the machine. Scanning this
+# repository's own fixtures put the operator's own address in the ranked JSON once
+# per triaged candidate -- 23 of 23, measured -- which is the kind of thing nobody
+# notices until the file has been attached somewhere. The terminal and the web UI
+# never render it at all -- git_log keeps it out of age_note for the same reason.
+EXPORT_AUTHOR_EMAIL = os.environ.get(
+    "RACEMAP_EXPORT_AUTHOR_EMAIL", "").strip().lower() in ("1", "true", "yes", "on")
 
 try:
     from rich.console import Console
@@ -28,7 +41,7 @@ _VERDICT_STYLE = {
 }
 
 
-# NOTE: the terminal/CLI reporter renders every identifier verbatim, always —
+# NOTE: the terminal/CLI reporter renders every identifier verbatim, always --
 # no redaction here. (The web UI, web/server.py, does have a narrow display-
 # only substitution for the two bundled ground-truth fixtures, kept because
 # the submitted demo video shows that redacted web output; see README.)
@@ -89,7 +102,16 @@ class Reporter:
             "workqueue_async": c.workqueue_async,
             "recently_modified": c.recently_modified,
             "last_commit_date": c.last_commit_date,
-            "last_author_email": c.last_author_email,
+            # The address is kept out of the export by default and the flag has to
+            # be set to put it back. An export is the artifact that gets attached
+            # to a ticket, uploaded to a code-scanning dashboard or sent to a
+            # colleague, so whatever is in it travels. Measured on this repository's
+            # own fixtures, the field carried the person running the scan: the
+            # JSON held their address 23 times, once per triaged candidate. The
+            # date and the age note answer "is this code still moving?" without
+            # naming anyone.
+            **({"last_author_email": c.last_author_email}
+               if EXPORT_AUTHOR_EMAIL else {}),
             "git_age_note": c.git_age_note,
             "confidence_low": r.confidence_low,
             "confidence_high": r.confidence_high,
@@ -110,7 +132,7 @@ class Reporter:
 
         ranked = report.ranked()
         header = (
-            f"[bold]racemap[/bold] — shared / zero-copy race scan\n"
+            f"[bold]racemap[/bold] -- shared / zero-copy race scan\n"
             f"target: [cyan]{report.target}[/cyan]   "
             f"kernel: [cyan]{report.kernel_version or 'n/a'}[/cyan]   "
             f"candidates: [bold]{report.candidates_found}[/bold]"
@@ -130,7 +152,7 @@ class Reporter:
         for i, r in enumerate(ranked, start=1):
             style, label = _VERDICT_STYLE[r.verdict]
             prim = (r.candidate.pattern_name or r.candidate.zero_copy_primitive
-                    or r.candidate.shared_field or "—")
+                    or r.candidate.shared_field or "--")
             if r.candidate.cve_id:
                 prim = f"{prim}\n[magenta]{r.candidate.cve_id}[/magenta]"
             cc = r.candidate
@@ -215,10 +237,10 @@ class Reporter:
         )
         for r in hits:
             c = r.candidate
-            fix = f" (fixed in {c.fixed_in})" if c.fixed_in else " (no fixed_in on record — check upstream)"
+            fix = f" (fixed in {c.fixed_in})" if c.fixed_in else " (no fixed_in on record -- check upstream)"
             cve = f" {c.cve_id}" if c.cve_id else ""
             self.console.print(
-                f"  [yellow]\u26A0[/yellow] {c.location}{cve} — "
+                f"  [yellow]\u26A0[/yellow] {c.location}{cve} -- "
                 f"{c.shared_field} affected {c.affected_versions}{fix}"
             )
         self.console.print("")
@@ -240,7 +262,7 @@ class Reporter:
             )
 
     def _render_plain(self, report: ScanReport, verbose: bool = False) -> None:
-        print(f"racemap scan — target={report.target} "
+        print(f"racemap scan -- target={report.target} "
               f"candidates={report.candidates_found}")
         for i, r in enumerate(report.ranked(), start=1):
             cve = f" [{r.candidate.cve_id}]" if r.candidate.cve_id else ""

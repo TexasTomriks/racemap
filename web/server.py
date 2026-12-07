@@ -1,4 +1,4 @@
-"""racemap — Flask web backend.
+"""racemap -- Flask web backend.
 
 Thin HTTP layer over the existing scanner / triage / reporter pipeline. No core
 logic lives here; every endpoint reuses src.* unchanged. The last scan report is
@@ -71,55 +71,9 @@ def _resolve(path: str) -> Path:
     return resolved
 
 
-# --------------------------------------------------------------------------- #
-# Display-only redaction for the BUNDLED sample_kernel / ground-truth fixtures.
-#
-# Pure render-time string substitution on the JSON the web UI renders. It never
-# touches detector logic, fixture files, the CLI, or real-kernel-scan output —
-# it only fires when the scanned target is one of the bundled demo trees, so a
-# scan of a real kernel (/path/to/linux) is displayed verbatim.
-# --------------------------------------------------------------------------- #
-_DEMO_REDACTIONS = (
-    ("algif_skcipher", "crypto_subsystem"),
-    ("ctx->iv", "ctx->shared_buf"),
-    ("ctx->info", "ctx->shared_info"),
-    ("myx_stage_iv", "stage_fn"),
-)
-_DEMO_DISPLAY_FIELDS = (
-    "file", "shared_field", "zero_copy_primitive", "pattern_name", "function",
-    "taint_callee", "caller_lock_name", "container_escape_reason",
-    "reasoning", "message",
-)
-
-
-def _is_demo_target(target) -> bool:
-    t = (target or "").replace("\\", "/")
-    return "sample_kernel" in t or "ground_truth" in t
-
-
-def _demo_scrub(text):
-    if not isinstance(text, str):
-        return text
-    for old, new in _DEMO_REDACTIONS:
-        text = text.replace(old, new)
-    return text
-
-
-def _demo_redact_rows(rows):
-    for row in rows:
-        for f in _DEMO_DISPLAY_FIELDS:
-            if isinstance(row.get(f), str):
-                row[f] = _demo_scrub(row[f])
-        if isinstance(row.get("reasoning_steps"), list):
-            row["reasoning_steps"] = [_demo_scrub(x) for x in row["reasoning_steps"]]
-    return rows
-
-
 def _report_json(report: ScanReport) -> dict:
     ranked = report.ranked()
     rows = [Reporter._result_dict(r) for r in ranked]
-    if _is_demo_target(report.target):
-        _demo_redact_rows(rows)   # display-only, bundled fixtures
     races = sum(1 for r in ranked if r.verdict == Verdict.LIKELY_RACE)
     exo = sum(1 for r in ranked if r.verdict == Verdict.LIKELY_SAFE)
     esc = sum(1 for r in ranked if r.candidate.container_escape_potential)
@@ -159,11 +113,77 @@ def _effective_backend(requested: str, results, pipeline) -> dict:
     elif fell_back:
         reason = pipeline.warnings[0] if pipeline.warnings else \
             f"{requested} unavailable"
-        note = f"{requested} unavailable \u2014 fell back to heuristic ({reason})"
+        note = f"{requested} unavailable -- fell back to heuristic ({reason})"
     else:
         note = f"ran on {requested}"
     return {"requested": requested, "effective": effective,
             "fell_back": fell_back, "note": note}
+
+
+def _backend_from_results(requested: str, results) -> dict:
+    """The same report as _effective_backend, derived from the verdicts alone.
+
+    The single-file path does not hold the pipeline, but every result carries the
+    model string the pipeline stamped on it, and a fallback is written into that
+    string as "<engine> (fallback: heuristic)". Reading the report off the results
+    avoids a second source of truth that could disagree with the first.
+    """
+    models = sorted({(getattr(r, "model", "") or "") for r in results} - {""})
+    fell_back = any("fallback" in m for m in models)
+    effective = "heuristic" if (requested != "heuristic" and fell_back) else requested
+    if requested == "heuristic":
+        note = "offline heuristic backend"
+    elif fell_back:
+        note = f"{requested} unavailable, fell back to heuristic"
+    elif models:
+        note = "ran on " + ", ".join(models)
+    else:
+        note = f"ran on {requested}"
+    return {"requested": requested, "effective": effective,
+            "fell_back": fell_back, "note": note, "models": models}
+
+
+def _engine_status() -> dict:
+    """Display-only: which triage engines look usable right now, so the UI can
+    grey out the ones that would only fall back. Reads the same environment
+    keys the backends read; no endpoint or JSON payload is changed."""
+    import socket
+
+    def _ollama_up() -> bool:
+        try:
+            with socket.create_connection(("127.0.0.1", 11434), timeout=0.12):
+                return True
+        except OSError:
+            return False
+
+    def _key(*names) -> bool:
+        return any(os.environ.get(n) for n in names)
+
+    status = {
+        "heuristic": (True, "Ready"),
+        "auto": (True, "First ready engine"),
+        "anthropic": (_key("ANTHROPIC_API_KEY"), None),
+        "openai": (_key("OPENAI_API_KEY"), None),
+        "gemini": (_key("GEMINI_API_KEY", "GOOGLE_API_KEY"), None),
+    }
+    up = _ollama_up()
+    status["ollama"] = (up, "Ready" if up else "Not running")
+    return {k: {"ready": ok, "note": note or ("Ready" if ok else "No key in .env")}
+            for k, (ok, note) in status.items()}
+
+
+def _tool_status() -> dict:
+    """Display-only: which external rule engines are on PATH.
+
+    The shipped Coccinelle and Semgrep rules are opt-in, and Coccinelle has no
+    Windows build, so a switch that offers them without saying which one is
+    actually reachable would promise a scan the host cannot run. Same checks the
+    scanner itself uses, so the UI and the scan agree.
+    """
+    import shutil
+
+    return {"spatch": bool(shutil.which("spatch")),
+            "semgrep": bool(shutil.which("semgrep"))}
 
 
 # --------------------------------------------------------------------------- #
@@ -171,6 +191,8 @@ def _effective_backend(requested: str, results, pipeline) -> dict:
 def index():
     return render_template("index.html", version=__version__,
                            llm_choices=LLM_CHOICES,
+                           engine_status=_engine_status(),
+                           tool_status=_tool_status(),
                            kernel_versions=KERNEL_VERSIONS,
                            presets=list(live_scan.PRESETS.keys()))
 
@@ -186,6 +208,10 @@ def api_scan():
         return jsonify({"error": "Kernel version is required."}), 400
     patch_gap = bool(data.get("patch_gap", True))
     subs = data.get("subsystems") or None
+    # The shipped Coccinelle/Semgrep rules are opt-in (the CLI's --external-tools).
+    # Without this the browser could only ever reach the built-in matcher, which is a
+    # different and weaker detector than the one the rule set represents.
+    external_tools = bool(data.get("external_tools", False))
 
     try:
         target = _resolve(path)
@@ -194,7 +220,8 @@ def api_scan():
     if not target.exists():
         return jsonify({"error": f"Path not found: {path}"}), 400
     try:
-        scanner = Scanner(rules_dir=RULES_DIR, subsystems=subs, git_cross_ref=True)
+        scanner = Scanner(rules_dir=RULES_DIR, subsystems=subs, git_cross_ref=True,
+                          external_tools=external_tools)
         cands = scanner.scan(target)
         if patch_gap:
             _pg.apply_all(cands, target)
@@ -211,6 +238,12 @@ def api_scan():
     LAST_REPORT = report
     out = _report_json(report)
     out["backend"] = _effective_backend(llm, results, pipeline)
+    # The scanner's own warnings never reached the browser, so a skipped engine looked
+    # exactly like a clean scan that happened to find less: "spatch (Coccinelle) not
+    # found on PATH; skipping" and "semgrep failed: ..." were both invisible. Report
+    # them next to what was actually asked for, so the two can be told apart.
+    out["engines"] = {"external_tools_requested": external_tools,
+                      "warnings": list(scanner.warnings)}
     return jsonify(out)
 
 
@@ -243,21 +276,31 @@ def api_live_scan():
     if "file" in request.files and request.files["file"].filename:
         f = request.files["file"]
         source = f.read().decode("utf-8", errors="ignore")
-        name = f.filename
+        # Basename only: the browser supplies this string and it becomes the
+        # report's target, which other endpoints read back.
+        name = Path(f.filename).name
     elif preset and preset in live_scan.PRESETS:
         source = live_scan.preset_source(preset)
-        # Keep the fixture path, not just the basename: the demo-fixture
-        # aliasing below is keyed on it, and a preset *is* a bundled fixture.
+        # Keep the fixture path, not just the basename: a preset is a bundled
+        # fixture and /api/source resolves it against that path.
         origin = live_scan.PRESETS[preset]
         name = Path(origin).name
     else:
         return jsonify({"error": "Choose a preset or upload a .c file."}), 400
+    # Honour the engine the caller picked. This path used to be hardcoded to the
+    # heuristic, so choosing Ollama in the UI and then scanning a single driver
+    # silently produced heuristic verdicts.
+    llm = (request.form.get("llm") or "heuristic").strip()
+    if llm not in LLM_CHOICES:
+        llm = "heuristic"
     report, secs = live_scan.scan_source(source, name, patch_gap=True,
-                                         origin=origin)
+                                         origin=origin, backend=llm)
     LAST_REPORT = report
     out = _report_json(report)
     out["filename"] = name
     out["elapsed_ms"] = round(secs * 1000, 1)
+    # Which engine actually ran, on the same terms the tree scan reports it.
+    out["backend"] = _backend_from_results(llm, report.ranked())
     return jsonify(out)
 
 
@@ -273,12 +316,75 @@ def api_semgrep(idx: int):
                     headers={"Content-Disposition": f"attachment; filename={filename_for(c)}"})
 
 
+@app.route("/api/source/<int:idx>")
+def api_source(idx: int):
+    """Read-only: the source lines around one candidate of the last report.
+
+    Addressed by the candidate's index in the ranked report (same as
+    /api/semgrep/<idx>), never by a caller-supplied path. The file must lie
+    inside the tree that was scanned, or be one of the bundled demo presets;
+    for an uploaded file nothing is read from disk (the report's target is then
+    just the upload's file name, which the client controls).
+    """
+    if LAST_REPORT is None:
+        return jsonify({"error": "No scan yet."}), 400
+    ranked = LAST_REPORT.ranked()
+    if idx < 0 or idx >= len(ranked):
+        return jsonify({"error": "Index out of range."}), 400
+    c = ranked[idx].candidate
+    ctx = min(max(request.args.get("context", 2, type=int) or 0, 0), 80)
+    unavailable = (jsonify({"error": "Source file is not available on this machine."}), 404)
+    target = Path(LAST_REPORT.target)
+    if not target.is_absolute():
+        target = ROOT / target
+    path = None
+    try:
+        if target.is_dir():
+            root = target.resolve()
+            rel = Path(c.file)
+            for cand in ([rel] if rel.is_absolute() else [root / rel, root.parent / rel]):
+                p = cand.resolve()
+                if p.is_file() and root in p.parents:
+                    path = p
+                    break
+        else:
+            presets = {(ROOT / v).resolve() for v in live_scan.PRESETS.values()}
+            p = target.resolve()
+            if p in presets and p.is_file():
+                path = p
+    except OSError:
+        return unavailable
+    if path is None:
+        return unavailable
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return unavailable
+    lines = text.splitlines()
+    start = max(1, c.line - ctx)
+    end = min(len(lines), c.line + ctx)
+    chunk = lines[start - 1:end]
+    return jsonify({"line": c.line, "start": start, "total": len(lines), "lines": chunk})
+
+
 @app.route("/api/update-db", methods=["POST"])
 def api_update_db():
-    result = db_updater.fetch_latest_signatures()
+    # source/requests/unchanged are part of the answer, not debug detail: the same
+    # button either reads a local clone and makes no request at all, or goes to the
+    # GitHub API, and the UI used to claim the second unconditionally.
+    result = db_updater.fetch_latest_signatures(
+        source=(request.form.get("source") or request.args.get("source") or "auto"))
     db_updater.update_local_db(result)
+    audit = result.get("audit") or {}
     return jsonify({"updated": result["updated"], "new": result.get("new", 0),
-                    "timestamp": result["timestamp"], "errors": result.get("errors", [])})
+                    "timestamp": result["timestamp"], "errors": result.get("errors", []),
+                    "source": result.get("source"), "requests": result.get("requests", 0),
+                    "unchanged": bool(result.get("unchanged")),
+                    "note": result.get("note", ""), "leads": result.get("leads", 0),
+                    # Shipped signatures that do not fire after the fix and stay
+                    # silent before it cannot tell patched from unpatched code.
+                    "weak_signatures": sorted(k for k, v in audit.items()
+                                              if not v.get("discriminates"))})
 
 
 @app.route("/api/db-status")
@@ -307,10 +413,6 @@ def api_patch_gap():
         return jsonify({"missing": []})
     cands = [r.candidate for r in LAST_REPORT.results]
     missing = _pg.missing_patches(cands)
-    if _is_demo_target(LAST_REPORT.target):
-        for m in missing:
-            if isinstance(m.get("signature_for"), str):
-                m["signature_for"] = _demo_scrub(m["signature_for"])
     return jsonify({"missing": missing})
 
 

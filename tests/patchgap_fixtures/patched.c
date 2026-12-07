@@ -1,4 +1,4 @@
-/* patched.c — same pattern but WITH the patch signature (buf->flags = 0). */
+/* patched.c -- same pattern but WITH the patch signature (buf->flags = 0). */
 #include <linux/pipe_fs_i.h>
 
 static void push_buf(struct pipe_inode_info *pipe, unsigned int head,

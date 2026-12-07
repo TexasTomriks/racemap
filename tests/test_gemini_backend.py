@@ -1,4 +1,4 @@
-"""Gemini backend tests — new google-genai SDK + explicit heuristic fallback."""
+"""Gemini backend tests -- new google-genai SDK + explicit heuristic fallback."""
 
 import sys
 import types as pymod

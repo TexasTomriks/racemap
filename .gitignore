@@ -1,4 +1,4 @@
-# Reviewer-facing / embargoed material — never commit
+# Reviewer-facing / embargoed material -- never commit
 docs/submission_evidence.md
 submission_evidence.md
 POTENTIAL-FINDINGS.md
@@ -20,3 +20,6 @@ racemap_ollama.json
 *.key
 
 web/demo_record.py
+
+# Commit mesaji taslaklari (yerel calisma notu)
+COMMIT-MESSAGE-DRAFT.txt

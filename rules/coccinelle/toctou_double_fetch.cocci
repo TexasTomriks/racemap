@@ -4,11 +4,11 @@
 // plain assignment. If the backing memory is attacker/device/hypervisor-
 // writable (DMA-coherent buffers, MMIO, shared pages under SEV-SNP/TDX,
 // etc.), the value can change between the check and the use, bypassing the
-// validation entirely — CWE-367 TOCTOU, specifically the "double-fetch"
+// validation entirely -- CWE-367 TOCTOU, specifically the "double-fetch"
 // variant.
 //
 // Ground-truth case: CVE-2026-64034, "net: mana: Fix TOCTOU double-fetch of
-// hwc_msg_id from DMA buffer" (drivers/net/ethernet/microsoft/mana/hw_channel.c) —
+// hwc_msg_id from DMA buffer" (drivers/net/ethernet/microsoft/mana/hw_channel.c) --
 // resp->response.hwc_msg_id bounds-checked once, then re-read from the same
 // DMA-coherent buffer for test_bit()/pointer arithmetic; a hostile hypervisor
 // can flip the value in between on a Confidential VM, bypassing the check
@@ -16,7 +16,7 @@
 // passing that validated value everywhere instead of re-reading the field.
 //
 // Scope note: this rule only catches the *same-function* form of the bug
-// (check and reuse in one function body) — the real CVE-2026-64034 instance
+// (check and reuse in one function body) -- the real CVE-2026-64034 instance
 // split the check and the reuse across two functions
 // (mana_hwc_rx_event_handler() checks, mana_hwc_handle_resp() re-reads), which
 // needs interprocedural reasoning this rule doesn't attempt. Still useful:
@@ -34,7 +34,7 @@
 // Coccinelle build's parser.)
 //
 // TREE-WIDE WARNING (found 2026-08-24): a blind --dir /linux-upstream sweep
-// produced 4622 matches, almost entirely in mm/ and similar core code —
+// produced 4622 matches, almost entirely in mm/ and similar core code --
 // this pattern (bounds-check a value, then re-read the same expression
 // without a local snapshot) is extremely common in completely safe code
 // where the field is a stack local, a value already validated earlier, or

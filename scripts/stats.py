@@ -16,7 +16,7 @@ DATA = ROOT / "results" / "benchmark.json"
 
 def main() -> None:
     if not DATA.exists():
-        sys.exit("results/benchmark.json not found — run scripts/benchmark.py first.")
+        sys.exit("results/benchmark.json not found -- run scripts/benchmark.py first.")
     d = json.loads(DATA.read_text())
     raw = d["mean_raw_candidates"]
     after = d["mean_after_triage"]

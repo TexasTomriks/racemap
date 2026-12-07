@@ -1,4 +1,4 @@
-// racemap CVE-2022-2590 — copy_{from,to}_user inside an mmap_read_lock section
+// racemap CVE-2022-2590 -- copy_{from,to}_user inside an mmap_read_lock section
 // with no VMA stability re-check (vma_lookup) after the lock is taken.
 //
 // Output: // RACEMAP:<file>:<line>:copy_user under mmap_read_lock

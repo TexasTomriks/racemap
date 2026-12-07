@@ -2,7 +2,7 @@
 
 Every backend uses the IDENTICAL system prompt (``prompts.SYSTEM_PROMPT``) and
 returns the same :class:`TriageResult` Pydantic model, so backends are fully
-interchangeable. A backend only judges locking/ownership sufficiency — it never
+interchangeable. A backend only judges locking/ownership sufficiency -- it never
 generates exploits.
 """
 
@@ -122,7 +122,7 @@ def parse_triage(candidate: Candidate, raw: str, model: str) -> TriageResult:
             model=model,
         )
     except Exception:
-        # Never return None / crash on a malformed field — fall back to heuristic.
+        # Never return None / crash on a malformed field -- fall back to heuristic.
         result = heuristic_triage(candidate, note="LLM output had invalid fields")
         result.model = f"{model}+heuristic"
         return result
@@ -182,7 +182,7 @@ def heuristic_triage(candidate: Candidate, note: str = "") -> TriageResult:
         steps = [
             f"Step 1: primitive = {primitive} (variable {variable})",
             "Step 2: mitigation taken within the guarded region",
-            f"Step 3: ownership transferred — {mitigation or 'per-request copy'} present",
+            f"Step 3: ownership transferred -- {mitigation or 'per-request copy'} present",
             f"Step 4: {primitive} buffer is copied/owned before reuse -> likely_safe",
         ]
     else:
@@ -191,7 +191,7 @@ def heuristic_triage(candidate: Candidate, note: str = "") -> TriageResult:
         steps = [
             f"Step 1: primitive = {primitive} (variable {variable})",
             "Step 2: no lock found spanning the primitive-to-reuse window",
-            "Step 3: shared/aliased — no copy or ownership transfer detected",
+            "Step 3: shared/aliased -- no copy or ownership transfer detected",
             f"Step 4: {phrase} -> likely_race",
         ]
     if candidate.cve_id:

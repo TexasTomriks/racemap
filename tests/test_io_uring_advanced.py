@@ -1,4 +1,4 @@
-"""Part 10 — io_uring advanced registered-buffer detection."""
+"""Part 10 -- io_uring advanced registered-buffer detection."""
 
 from pathlib import Path
 

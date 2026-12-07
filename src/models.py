@@ -9,8 +9,16 @@ from pydantic import BaseModel, Field
 
 
 class Engine(str, Enum):
-    """Which static-analysis engine produced a candidate."""
+    """Which static-analysis engine produced a candidate.
 
+    BUILTIN is racemap's own pattern matcher, the default engine when the shipped
+    Coccinelle/Semgrep rules are not requested or their binaries are absent. It used
+    to report itself as COCCINELLE, which made every candidate on a host without
+    spatch claim an engine that had never run -- and said so in the same response
+    that carried "spatch (Coccinelle) not found on PATH; skipping".
+    """
+
+    BUILTIN = "builtin"
     COCCINELLE = "coccinelle"
     SEMGREP = "semgrep"
 
@@ -100,7 +108,7 @@ class Candidate(BaseModel):
     caller_lock_held: bool = Field(
         False,
         description="All callers (up to 3 hops) hold a covering lock before the "
-        "candidate function — strong false-positive signal (-0.3).",
+        "candidate function -- strong false-positive signal (-0.3).",
     )
     caller_lock_name: Optional[str] = Field(
         None, description="The lock held by callers, if any."

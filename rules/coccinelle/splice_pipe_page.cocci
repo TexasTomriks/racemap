@@ -1,4 +1,4 @@
-// racemap Pattern B — splice() uses a pipe_inode_info page without a .get
+// racemap Pattern B -- splice() uses a pipe_inode_info page without a .get
 // callback / pipe_buf_get() / copy_page after the pipe lock is dropped.
 //
 // Output: // RACEMAP:<file>:<line>:pipe->bufs[].page

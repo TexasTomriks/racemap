@@ -72,7 +72,7 @@ _CPP_BRANCH_RE = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b")
 #
 # A flat union of every token was tried first and was wrong twice over. It
 # exonerated `net/tipc/crypto.c` because `skb_cow_data()` was in the union,
-# although copying the data does not make the fragments unshared — precisely the
+# although copying the data does not make the fragments unshared -- precisely the
 # site the Dirty Frag fixture exists to catch. More generally it would exonerate
 # any candidate that merely sits near *some* known mitigation call: a shared-IV
 # hit next to an unrelated put_page(), say. Rule families not listed here get no
@@ -211,7 +211,10 @@ class _Detector:
     confirm: Optional[Pattern] = None
     require_window: Optional[Pattern] = None   # extra token that must be in window
     cve_id: Optional[str] = None
-    engine: Engine = Engine.COCCINELLE
+    # These descriptors ARE the built-in matcher; the default used to say
+    # COCCINELLE, so findings produced with no spatch on the host were labelled
+    # as Coccinelle's. Only _parse_cocci_output() may claim that engine.
+    engine: Engine = Engine.BUILTIN
 
 
 def _c(pat: str) -> Pattern:
@@ -220,7 +223,7 @@ def _c(pat: str) -> Pattern:
 
 # Order matters only for readability; dedupe handles overlaps.
 _DETECTORS: list[_Detector] = [
-    # Pattern A — io_uring fixed buffers: registered buffer (req->imu) fed to a
+    # Pattern A -- io_uring fixed buffers: registered buffer (req->imu) fed to a
     # kernel crypto/network op without a copy or unpin before reuse.
     _Detector(
         rule_id="racemap.io-uring-fixed-buffer-no-copy",
@@ -232,7 +235,7 @@ _DETECTORS: list[_Detector] = [
                  "operation without copy/unpin; imported user mapping reused "
                  "after submission."),
     ),
-    # Pattern A2 — io_uring registered buffer (io_mapped_ubuf) sent over the
+    # Pattern A2 -- io_uring registered buffer (io_mapped_ubuf) sent over the
     # network without a copy (fs/io_uring/ advanced pattern).
     _Detector(
         rule_id="racemap.io-uring-net-send-no-copy",
@@ -244,7 +247,7 @@ _DETECTORS: list[_Detector] = [
                  "network without a copy; buffer shared with the submitter."),
         require_window=_c(r"\b(io_mapped_ubuf|req->imu|imu->bvec|imu->folio)\b"),
     ),
-    # Pattern B — splice(): pipe_inode_info page handed to a sink without a
+    # Pattern B -- splice(): pipe_inode_info page handed to a sink without a
     # .get callback or copy_page after the pipe lock is dropped.
     _Detector(
         rule_id="racemap.splice-pipe-page-no-get",
@@ -255,7 +258,7 @@ _DETECTORS: list[_Detector] = [
                  "pipe_buf_get()/.get callback or copy_page after the pipe "
                  "lock is released."),
     ),
-    # Pattern C — vmsplice(): get_user_pages() result fed to a crypto request
+    # Pattern C -- vmsplice(): get_user_pages() result fed to a crypto request
     # without set_page_dirty/put_page (user page aliased into kernel, no COW).
     _Detector(
         rule_id="racemap.vmsplice-gup-no-cow",
@@ -266,7 +269,7 @@ _DETECTORS: list[_Detector] = [
                  "set_page_dirty/put_page; user page aliased into the kernel "
                  "with no copy-on-write enforcement."),
     ),
-    # Pattern D — MSG_ZEROCOPY: skb modified after skb_zerocopy()/zerocopy_clone
+    # Pattern D -- MSG_ZEROCOPY: skb modified after skb_zerocopy()/zerocopy_clone
     # without skb_unshare() (shared skb data written while refcount > 1).
     _Detector(
         rule_id="racemap.zerocopy-skb-shared-write",
@@ -374,6 +377,15 @@ class Scanner:
             candidates.extend(self._run_semgrep(target))
 
         if not candidates and self.use_regex_fallback:
+            if self.external_tools:
+                # Without this, a failed or skipped external engine is
+                # indistinguishable from "the rules matched nothing": the run
+                # quietly becomes a built-in-matcher run and still reports
+                # candidates, labelled as though an engine had produced them.
+                self.warnings.append(
+                    "external engines produced no candidates; fell back to the "
+                    "built-in matcher"
+                )
             candidates.extend(self._regex_scan(target))
 
         deduped = self._dedupe(candidates)
@@ -452,6 +464,9 @@ class Scanner:
                     ["spatch", "--sp-file", str(cocci), "--dir", str(target),
                      "--no-includes", "--very-quiet", "-D", "report"],
                     capture_output=True, text=True, timeout=1800,
+                    # Same reason as the semgrep call: never let the platform's
+                    # ANSI codepage decide whether a scan's output survives.
+                    encoding="utf-8", errors="replace",
                 )
             except (subprocess.SubprocessError, OSError) as exc:
                 self.warnings.append(f"spatch failed on {cocci.name}: {exc}")
@@ -477,14 +492,44 @@ class Scanner:
         rule_path = self.rules_dir / "semgrep"
         try:
             proc = subprocess.run(
+                # --no-git-ignore: semgrep otherwise scans only files tracked by
+                # git and says so in a banner nothing reads ("Scan was limited to
+                # files tracked by git"). A kernel tree with no .git, or one whose
+                # index is mid-change, then yields zero findings with exit 0 --
+                # indistinguishable from "nothing matched", and the caller silently
+                # falls back to the built-in matcher.
                 ["semgrep", "--config", str(rule_path), "--json",
-                 "--metrics=off", str(target)],
+                 "--metrics=off", "--no-git-ignore", str(target)],
                 capture_output=True, text=True, timeout=1800,
+                # Windows defaults these pipes to the ANSI codepage, and semgrep's
+                # own banner contains bytes cp1252 cannot decode: the reader
+                # threads raise UnicodeDecodeError and the output can be lost.
+                encoding="utf-8", errors="replace",
             )
             data = json.loads(proc.stdout or "{}")
         except (subprocess.SubprocessError, OSError, json.JSONDecodeError) as exc:
             self.warnings.append(f"semgrep failed: {exc}")
             return []
+        def _rule_name(check_id) -> str:
+            """Reduce semgrep's check_id to the rule's own id.
+
+            With a directory as --config, semgrep builds check_id from the config PATH
+            with the separators turned into dots, so it carried this checkout's absolute
+            location into the rule column: "mnt.c.Users.<user>.Claude.racemap.rules.
+            semgrep.<rule>". That reached the web UI, the SARIF export and the CSV, i.e.
+            anything shared outside this machine. Coccinelle ids read "coccinelle.<rule>";
+            match that. Only a recognised path marker is stripped, so an id that really
+            does contain dots and has no prefix is left alone.
+            """
+            cid = str(check_id or "").strip()
+            if not cid:
+                return "semgrep.unknown"
+            for marker in (".semgrep.", "/semgrep/", "\\semgrep\\"):
+                if marker in cid:
+                    cid = cid.split(marker)[-1]
+                    break
+            return cid if cid.startswith("semgrep.") else f"semgrep.{cid}"
+
         for hit in data.get("results", []):
             start = hit.get("start", {})
             path = hit.get("path", "")
@@ -494,7 +539,7 @@ class Scanner:
             rel = self._rel(Path(path), target) if path else path
             results.append(
                 Candidate(
-                    rule_id=hit.get("check_id", "semgrep.unknown"),
+                    rule_id=_rule_name(hit.get("check_id")),
                     engine=Engine.SEMGREP,
                     file=rel,
                     line=start.get("line", 1),
@@ -539,7 +584,7 @@ class Scanner:
                 results.append(
                     Candidate(
                         rule_id="racemap.shared-state-no-snapshot",
-                        engine=Engine.COCCINELLE,
+                        engine=Engine.BUILTIN,
                         file=self._rel(path, target),
                         line=i,
                         function=self._enclosing_function(lines, i),
@@ -570,7 +615,7 @@ class Scanner:
                 results.append(
                     Candidate(
                         rule_id="racemap.inplace-decrypt-no-cow",
-                        engine=Engine.COCCINELLE,
+                        engine=Engine.BUILTIN,
                         file=self._rel(path, target),
                         line=i,
                         function=self._enclosing_function(lines, i),
@@ -740,7 +785,7 @@ class Scanner:
                 continue
             keep, drop = (c, cur) if _rank(c) > _rank(cur) else (cur, c)
             # Merging on (file, line) can also collapse two genuinely different
-            # rules that happen to land on one line — likelier on a real kernel
+            # rules that happen to land on one line -- likelier on a real kernel
             # tree than on the single-pattern fixtures. Carry the dropped row's
             # identity across in *structured* fields, not just prose: SARIF, CSV
             # and code-scanning views group by rule id and CVE, and would

@@ -1,6 +1,6 @@
 /*
  * sample_kernel fixture: fs/splice_race.c
- * Pattern B — splice() pipe page used without a .get callback / copy.
+ * Pattern B -- splice() pipe page used without a .get callback / copy.
  *
  * The splice path accesses pipe->bufs[].page directly after the pipe lock is
  * dropped, with a pipe_buf_operations table that has no .get callback. A racing

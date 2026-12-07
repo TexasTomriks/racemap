@@ -1,4 +1,4 @@
-"""Sparse annotation parsing — false-positive filter.
+"""Sparse annotation parsing -- false-positive filter.
 
 Looks for Sparse lock annotations near a candidate's function:
   __must_hold(lock)  -> the function requires the lock held on entry

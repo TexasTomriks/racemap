@@ -6,7 +6,7 @@
 #
 # Uses tmux split panes when available; otherwise runs the two views
 # sequentially. Language note: this maps candidates to *exploit primitive
-# classes* for prioritisation — it does not generate exploits or payloads.
+# classes* for prioritisation -- it does not generate exploits or payloads.
 #
 #   ./demo/split_screen_demo.sh [fixture.c]
 set -euo pipefail
@@ -50,7 +50,7 @@ if command -v tmux >/dev/null 2>&1 && [ -z "${NO_TMUX:-}" ]; then
     tmux attach -t "$SESSION"
     rm -f "$MAPLOG" "$MAPLOG.json"
 else
-    echo "(tmux not available — running sequentially)"
+    echo "(tmux not available -- running sequentially)"
     echo
     echo "=== RACEMAP SCANNING ==="
     echo

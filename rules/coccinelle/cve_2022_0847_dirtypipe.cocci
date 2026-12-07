@@ -1,4 +1,4 @@
-// racemap CVE-2022-0847 (Dirty Pipe) — PIPE_BUF_FLAG_CAN_MERGE OR'd into a
+// racemap CVE-2022-0847 (Dirty Pipe) -- PIPE_BUF_FLAG_CAN_MERGE OR'd into a
 // pipe_buffer whose ->flags was never initialised / page ownership unchecked.
 //
 // Output: // RACEMAP:<file>:<line>:buf->flags CAN_MERGE

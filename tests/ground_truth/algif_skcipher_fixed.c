@@ -2,7 +2,7 @@
  * Ground-truth fixture: the fixed counterpart of the async-request pattern. The
  * shared state is copied into a per-request buffer before the setter is called,
  * so concurrent mutation no longer affects the in-flight operation. racemap
- * should classify this as likely_safe (snapshot taken). Synthetic test input —
+ * should classify this as likely_safe (snapshot taken). Synthetic test input --
  * not a working exploit.
  */
 #include <crypto/skcipher.h>

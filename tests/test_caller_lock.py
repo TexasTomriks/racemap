@@ -1,4 +1,4 @@
-"""Part 1 — caller lock traversal (false-positive filter)."""
+"""Part 1 -- caller lock traversal (false-positive filter)."""
 
 from pathlib import Path
 

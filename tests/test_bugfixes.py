@@ -22,7 +22,7 @@ def _live(cands):
     return [c for c in cands if c.mitigation_present is not True]
 
 
-# Bug 1 + 6 — primitive + pattern_name classification per fixture.
+# Bug 1 + 6 -- primitive + pattern_name classification per fixture.
 @pytest.mark.parametrize("rel,prim,pat", [
     ("net/tls/tls_sw.c", "aead", "aead_inplace_write"),
     ("io_uring/io_uring_crypto.c", "io_uring", "io_uring_shared_buffer"),
@@ -40,7 +40,7 @@ def test_primitive_and_pattern(scanner, rel, prim, pat):
     assert live[0].zero_copy_primitive != "unknown"
 
 
-# Bug 2 — container-escape True for the key fixtures.
+# Bug 2 -- container-escape True for the key fixtures.
 @pytest.mark.parametrize("rel", [
     "net/tls/tls_sw.c", "io_uring/io_uring_crypto.c", "net/tipc/crypto.c",
     "../ground_truth/algif_skcipher_vulnerable.c",
@@ -50,7 +50,7 @@ def test_container_escape_flagged(scanner, rel):
     assert any(c.container_escape_potential for c in live)
 
 
-# Bug 3 — taint escalates mystery_driver to 1.0; scores differ across fixtures.
+# Bug 3 -- taint escalates mystery_driver to 1.0; scores differ across fixtures.
 def test_score_escalation(scanner):
     triage = TriagePipeline(backend="heuristic")
     myst = _live(scanner.scan(SK / "mystery/mystery_driver.c"))[0]
@@ -60,7 +60,7 @@ def test_score_escalation(scanner):
     assert triage.triage_one(iou).score == pytest.approx(0.85)
 
 
-# Bug 4 — reasoning differs across primitives.
+# Bug 4 -- reasoning differs across primitives.
 def test_reasoning_is_differentiated(scanner):
     triage = TriagePipeline(backend="heuristic")
     aead = triage.triage_one(_live(scanner.scan(SK / "net/tls/tls_sw.c"))[0])

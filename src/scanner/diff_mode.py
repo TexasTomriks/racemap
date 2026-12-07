@@ -1,4 +1,4 @@
-"""Diff mode — compare racemap findings between two kernel source trees.
+"""Diff mode -- compare racemap findings between two kernel source trees.
 
 Scans an *old* and a *new* tree, then classifies each live finding (a candidate
 that is not exonerated) by whether it appears in only the new tree (NEW), only

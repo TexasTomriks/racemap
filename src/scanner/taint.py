@@ -1,4 +1,4 @@
-"""Taint tracking lite — 1-hop call-graph propagation.
+"""Taint tracking lite -- 1-hop call-graph propagation.
 
 For each candidate, check whether the flagged shared variable is passed to a
 callee within ~10 lines. Follow a single hop into that callee (if its definition
@@ -6,8 +6,8 @@ is in the same file) and check whether the callee holds a covering lock. If the
 variable propagates into a callee that has *no* lock, the candidate's risk is
 escalated (see ``TriageResult.score``).
 
-This is a deliberately shallow, regex-based pass — no full AST, no inter-file
-resolution — matching racemap's "keep scope tight" philosophy.
+This is a deliberately shallow, regex-based pass -- no full AST, no inter-file
+resolution -- matching racemap's "keep scope tight" philosophy.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _local_defs(lines: list[str]) -> set[str]:
             names.add(m.group(1))
     return names
 
-# Calls that are not local helpers (kernel APIs / control flow) — ignore as hops.
+# Calls that are not local helpers (kernel APIs / control flow) -- ignore as hops.
 _NON_HELPERS = {
     "if", "for", "while", "switch", "return", "sizeof", "memcpy", "memset",
     "container_of", "le32_to_cpu", "cpu_to_le32", "min", "max", "likely",

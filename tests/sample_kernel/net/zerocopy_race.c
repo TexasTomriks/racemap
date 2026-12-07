@@ -1,6 +1,6 @@
 /*
  * sample_kernel fixture: net/zerocopy_race.c
- * Pattern D — MSG_ZEROCOPY skb_shared write without skb_unshare().
+ * Pattern D -- MSG_ZEROCOPY skb_shared write without skb_unshare().
  *
  * After skb_zerocopy() clones the frags into a shared skb, the code writes to
  * skb->data while the skb is still shared (refcount > 1). The fix calls

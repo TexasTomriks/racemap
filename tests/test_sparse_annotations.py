@@ -1,4 +1,4 @@
-"""Part 2 — sparse annotation parsing (__must_hold / __acquires)."""
+"""Part 2 -- sparse annotation parsing (__must_hold / __acquires)."""
 
 from pathlib import Path
 

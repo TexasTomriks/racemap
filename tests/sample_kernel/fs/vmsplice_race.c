@@ -1,6 +1,6 @@
 /*
  * sample_kernel fixture: fs/vmsplice_race.c
- * Pattern C — vmsplice() user pages aliased into crypto without COW.
+ * Pattern C -- vmsplice() user pages aliased into crypto without COW.
  *
  * get_user_pages() pins user pages which are fed straight into an AEAD request.
  * Userspace still maps the same pages and can mutate them during the operation.

@@ -1,4 +1,4 @@
-"""SQLite triage response cache (Part 6 — demo mode).
+"""SQLite triage response cache (Part 6 -- demo mode).
 
 Caches LLM triage verdicts so a live demo is reliable and fast. In ``--demo-mode``
 results are always served from the cache (never calling an LLM API); otherwise the
@@ -37,9 +37,17 @@ class TriageCache:
         self._conn.commit()
 
     @staticmethod
-    def key(candidate: Candidate) -> str:
+    def key(candidate: Candidate, engine: str = "") -> str:
+        """Cache key for one candidate under one triage engine.
+
+        ``engine`` is part of the key because the verdict belongs to the engine,
+        not to the candidate. Without it a heuristic run and an Ollama run over
+        the same file collided: whichever ran first was served to the other, so a
+        report named one engine while showing the other's text, and every
+        candidate came back carrying the identical heuristic sentence.
+        """
         raw = (f"{candidate.file}|{candidate.line}|{candidate.zero_copy_primitive}|"
-               f"{(candidate.snippet or '')[:200]}")
+               f"{(candidate.snippet or '')[:200]}|{engine}")
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def get(self, key: str) -> Optional[dict]:

@@ -1,13 +1,13 @@
-"""Caller lock traversal — false-positive filter.
+"""Caller lock traversal -- false-positive filter.
 
 Traverses UP the (in-file) call graph from a candidate's enclosing function, up
 to 3 hops, and checks whether every caller holds a covering lock before the call
 site. If ALL callers are lock-protected, the candidate is very likely a false
-positive (the race is serialised by the caller) — ``caller_lock_held`` is set and
+positive (the race is serialised by the caller) -- ``caller_lock_held`` is set and
 the score is demoted (-0.3). If ANY caller has no lock, the candidate stays a
 likely race.
 
-Regex-based and intra-file only — a deliberately shallow, graceful analysis.
+Regex-based and intra-file only -- a deliberately shallow, graceful analysis.
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ def _callers_of(lines: list[str], name: str) -> list[tuple[str, int]]:
 
 
 def _holds_lock(lines: list[str], caller: str, call_idx: int, depth: int) -> tuple[bool, Optional[str]]:
-    """Whether ``caller`` holds a lock before the call at ``call_idx`` — directly,
+    """Whether ``caller`` holds a lock before the call at ``call_idx`` -- directly,
     or (within ``depth`` hops) because all of *its* callers hold a lock."""
     def_idx = _function_def_index(lines, caller)
     if def_idx is None:

@@ -1,6 +1,6 @@
 /*
  * sample_kernel fixture: io_uring/io_uring_crypto.c
- * Pattern A — io_uring fixed buffers fed to a crypto op without copy/unpin.
+ * Pattern A -- io_uring fixed buffers fed to a crypto op without copy/unpin.
  *
  * A registered buffer (req->imu, an imported userspace mapping) is handed
  * straight to the crypto engine. Userspace can race the kernel and mutate the

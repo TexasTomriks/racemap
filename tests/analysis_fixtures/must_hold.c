@@ -1,4 +1,4 @@
-/* Candidate function annotated __must_hold — lock is required on entry. */
+/* Candidate function annotated __must_hold -- lock is required on entry. */
 #include <crypto/skcipher.h>
 
 static int crypt_one(struct ctx *ctx, struct skcipher_request *req) __must_hold(&ctx->lock)

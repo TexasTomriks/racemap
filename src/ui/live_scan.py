@@ -33,16 +33,18 @@ def preset_source(name: str) -> str:
 
 def scan_source(source: str, filename: str = "upload.c",
                 patch_gap: bool = False,
-                origin: str | None = None) -> tuple[ScanReport, float]:
+                origin: str | None = None,
+                backend: str = "heuristic") -> tuple[ScanReport, float]:
     """Scan raw C source and return (report, elapsed_seconds).
 
-    ``origin`` is the path the source actually came from, when there is one —
-    the bundled fixture behind a demo preset. The report's ``target`` used to be
-    the bare filename in every case, which meant the web UI's demo-fixture
-    aliasing (keyed on ``sample_kernel`` / ``ground_truth`` appearing in the
-    target) never fired for Live Scan: picking the ``tls_sw.c`` preset displayed
-    ``ctx->iv`` and ``ctx->info`` verbatim while the Scan view aliased the very
-    same file. An uploaded file has no origin and is correctly left unaliased.
+    ``origin`` is the path the source actually came from, when there is one --
+    the bundled fixture behind a demo preset -- so the report's ``target`` names
+    the fixture rather than a bare filename. An uploaded file has no origin.
+
+    ``backend`` is the triage engine. It used to be hardcoded to "heuristic"
+    here, which meant this path silently ignored the engine the caller had
+    chosen: picking Ollama and then scanning a single driver produced heuristic
+    verdicts labelled as such, with no indication that the choice was dropped.
     """
     t0 = time.perf_counter()
     with tempfile.TemporaryDirectory() as tmp:
@@ -52,7 +54,7 @@ def scan_source(source: str, filename: str = "upload.c",
         candidates = scanner.scan(path)
         if patch_gap:
             _patch_gap.apply_all(candidates, path)
-        results = TriagePipeline(backend="heuristic").triage(candidates)
+        results = TriagePipeline(backend=backend).triage(candidates)
     elapsed = time.perf_counter() - t0
     report = ScanReport(
         target=origin or filename, candidates_found=len(candidates),

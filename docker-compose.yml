@@ -1,4 +1,4 @@
-# racemap — docker compose convenience wrapper.
+# racemap -- docker compose convenience wrapper.
 #
 # 0. On Linux, create ./results yourself first (mkdir -p kernel results):
 #    the container runs as uid 1000, not root, and if Docker auto-creates

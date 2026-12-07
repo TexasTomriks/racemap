@@ -1,9 +1,12 @@
 """Git log cross-reference (Part 8).
 
 For each candidate file, query ``git log`` in the kernel source directory to find
-the last commit date/author and how many commits landed in the last 90 days. A
+the last commit date and how many commits landed in the last 90 days. A
 recently-modified file may have a patch in progress. Degrades gracefully when git
 is unavailable or the path is not a repository.
+
+The author's address is recorded in ``last_author_email`` but deliberately kept
+out of ``age_note``, which is the string the reports render.
 """
 
 from __future__ import annotations
@@ -79,7 +82,12 @@ def file_history(repo: Path, file_rel: str) -> Optional[dict]:
         "last_author_email": last_email,
         "commit_count_90d": count_90d,
         "recently_modified": days_ago <= 90,
-        "age_note": f"{_humanize(days_ago)} by {last_email}",
+        # Age only. This string is what the terminal report and the web UI render,
+        # and putting the author's address in it printed a personal email address on
+        # screen for every candidate -- the presenter's own, when scanning this
+        # repository's fixtures. The address stays available as last_author_email
+        # for anything that wants it.
+        "age_note": _humanize(days_ago),
     }
 
 

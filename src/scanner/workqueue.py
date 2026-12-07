@@ -1,7 +1,7 @@
 """Workqueue / deferred-execution pattern detection (Part 5).
 
 INIT_WORK / INIT_DELAYED_WORK / queue_work / schedule_work near a shared-buffer
-access indicates a deferred execution path — a second, asynchronous context that
+access indicates a deferred execution path -- a second, asynchronous context that
 can race the main path. Escalate (+0.1) when no lock covers it.
 """
 

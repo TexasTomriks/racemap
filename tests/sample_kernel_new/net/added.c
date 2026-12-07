@@ -1,4 +1,4 @@
-/* added.c (new only) — newly introduced vulnerable pattern (NEW finding). */
+/* added.c (new only) -- newly introduced vulnerable pattern (NEW finding). */
 #include <crypto/skcipher.h>
 
 static int added_enc(struct sk_ctx *ctx, struct skcipher_request *req)

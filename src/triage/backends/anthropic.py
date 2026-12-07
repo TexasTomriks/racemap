@@ -20,18 +20,25 @@ class AnthropicBackend(TriageBackend):
         return f"anthropic:{self.model}"
 
     def is_available(self) -> bool:
+        # Every failure path records last_error, because the pipeline's warning and the
+        # web UI's backend note are built from it: without a reason they read only
+        # "anthropic unavailable", which does not tell the operator whether the key is
+        # missing, the SDK is absent, or the API refused the call.
         if not os.environ.get("ANTHROPIC_API_KEY"):
+            self.last_error = "ANTHROPIC_API_KEY not set"
             return False
         try:
             import anthropic  # noqa: F401
-        except Exception:
+        except Exception as exc:
+            self.last_error = f"anthropic SDK not installed ({exc})"
             return False
         return True
 
     def _complete(self, system: str, user: str) -> Optional[str]:
         try:
             import anthropic
-        except Exception:
+        except Exception as exc:
+            self.last_error = f"anthropic SDK not installed ({exc})"
             return None
         try:
             client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
@@ -47,5 +54,6 @@ class AnthropicBackend(TriageBackend):
                 for block in msg.content
                 if getattr(block, "type", "") == "text"
             )
-        except Exception:
+        except Exception as exc:
+            self.last_error = f"{type(exc).__name__}: {exc}"
             return None

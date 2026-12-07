@@ -1,5 +1,5 @@
 /*
- * io_uring/io_uring_advanced.c — two advanced io_uring registered-buffer races.
+ * io_uring/io_uring_advanced.c -- two advanced io_uring registered-buffer races.
  * Pattern 1: registered buffer (req->imu) fed to crypto without copy.
  * Pattern 2: io_mapped_ubuf sent over the network without copy.
  * Each has a vulnerable variant and a fixed (-DFIXED) variant.

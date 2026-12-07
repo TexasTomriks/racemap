@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>racemap -- Start</title>
+<style>
+  @font-face { font-family: "Geist"; src: url("/static/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Geist Mono"; src: url("/static/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root {
+    --bg: #03080d; --ink: #fff; --muted: #a9b6c4; --label: #8fa0b3; --blue: #88c1ed;
+    --race: #f2a39b; --safe: #a8ddb0; --line: rgba(255, 255, 255, .10);
+    --m0: -40%; --m1: -13%;
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .track { height: 520vh; }
+  .stage { position: sticky; top: 0; width: 100%; height: 100vh; min-height: 620px; overflow: hidden;
+    background:
+      radial-gradient(60% 55% at 78% 108%, rgba(46, 104, 160, .34), transparent 70%),
+      radial-gradient(40% 40% at 96% 8%, rgba(60, 120, 180, .14), transparent 70%),
+      var(--bg); }
+  .rules { position: absolute; inset: 0; pointer-events: none; opacity: .55;
+    background-image: linear-gradient(to right, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size: 12.5vw 100%; background-position: 12.5vw 0;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 70%, transparent); }
+  canvas#cloud { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    -webkit-mask-image: linear-gradient(90deg, transparent var(--m0), #000 var(--m1));
+    mask-image: linear-gradient(90deg, transparent var(--m0), #000 var(--m1)); }
+  .veil { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(0deg, rgba(3,8,13,.9) 0%, rgba(3,8,13,0) 42%); }
+
+  .brand { position: absolute; left: 4.9vw; top: 52px; display: flex; align-items: center; gap: 10px;
+    font-weight: 600; font-size: 18px; letter-spacing: -.01em; color: #fff; text-decoration: none; }
+  .brand i { width: 22px; height: 22px; position: relative; display: block; }
+  .brand i::before, .brand i::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+  .brand i::before { width: 13px; height: 17px; left: 0; bottom: 0; border-radius: 7px; transform: rotate(18deg); }
+  .brand i::after { width: 8px; height: 8px; right: 0; top: 0; }
+  nav.tabs { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); z-index: 3;
+    display: flex; gap: 4px; padding: 6px; border-radius: 999px;
+    background: rgba(20, 28, 38, .72); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+  nav.tabs a { font-size: 15px; font-weight: 500; color: #fff; text-decoration: none; padding: 11px 18px; border-radius: 999px; white-space: nowrap; }
+  nav.tabs a[aria-current] { background: #fff; color: #03080d; }
+  nav.tabs a:not([aria-current]):hover { background: rgba(255,255,255,.08); }
+
+  /* 1 - opening */
+  .open { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-54%); text-align: center; pointer-events: none; }
+  .open::before { content: ""; position: absolute; left: 50%; top: 50%; width: 1000px; height: 400px; transform: translate(-50%,-50%);
+    background: radial-gradient(closest-side, rgba(3,8,13,.86), rgba(3,8,13,.5) 55%, transparent); }
+  .open h1 { position: relative; margin: 0 auto; max-width: 15ch; font-weight: 300; font-size: clamp(48px, 5vw, 96px); line-height: 1.04; letter-spacing: -.03em; }
+  .w { display: inline-block; opacity: 0; transform: translateY(.35em); filter: blur(6px); animation: word .9s cubic-bezier(.2,.7,.2,1) forwards; }
+  .dim { color: #8b98a8; }
+  @keyframes word { to { opacity: 1; transform: none; filter: none; } }
+  .hint { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--label); pointer-events: none; }
+  .hint i { width: 1px; height: 44px; background: linear-gradient(#fff, transparent); animation: drip 2s ease-in-out infinite; transform-origin: top; }
+  @keyframes drip { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+  /* 2-3 - interstitial lines */
+  .cap { position: absolute; left: 12.5vw; bottom: 14vh; width: min(760px, 60vw); pointer-events: none; opacity: 0; }
+  .cap small { display: block; font: 500 12px "Geist Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 18px; }
+  .cap p { margin: 0; font-weight: 300; font-size: clamp(30px, 2.5vw, 46px); line-height: 1.14; letter-spacing: -.02em; }
+  .cap p span { color: #8b98a8; }
+
+  /* 4 · son ekran */
+  .hero { position: absolute; left: 12.5vw; top: 34.6vh; width: min(640px, 44vw); opacity: 0; }
+  .hero h2 { margin: 0; font-weight: 300; font-size: clamp(40px, 3.34vw, 64px); line-height: 1.09; letter-spacing: -.02em; }
+  .lede { margin: 26px 0 0; width: min(470px, 100%); font-size: 17px; line-height: 28px; color: var(--muted); }
+  .bar { position: absolute; left: 12.5vw; right: 12.5vw; bottom: 16.4vh; height: 76px; opacity: 0;
+    display: flex; align-items: center; padding: 0 12px 0 34px; border-radius: 999px;
+    background: rgba(18, 26, 36, .74); border: 1px solid var(--line); backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field.grow { flex: 1; }
+  .field + .field, .check { border-left: 1px solid var(--line); padding-left: 26px; margin-left: 8px; }
+  .field label { font-size: 12px; font-weight: 500; letter-spacing: .08em; color: var(--label); text-transform: uppercase; }
+  .field input, .field select { all: unset; font: 400 16px "Geist", sans-serif; color: #fff; min-width: 0; }
+  .field input { font-family: "Geist Mono", monospace; width: 100%; }
+  .field select { width: 150px; cursor: pointer; padding-right: 22px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238fa0b3' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") right center no-repeat; }
+  .field select.short { width: 110px; }
+  .field select option { color: #03080d; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 4px; }
+  .check { display: flex; align-items: center; gap: 12px; font-size: 14px; color: rgba(255,255,255,.92); height: 40px; padding-right: 24px; cursor: pointer; white-space: nowrap; }
+  .check input { appearance: none; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; margin: 0; display: grid; place-items: center; cursor: pointer; }
+  .check input:checked { background: #fff; border-color: #fff; }
+  .check input:checked::after { content: ""; width: 10px; height: 6px; border: 2px solid #03080d; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px,-1px); }
+  .run { all: unset; cursor: pointer; height: 54px; padding: 0 30px; border-radius: 999px; background: #fff; color: #02060b; font: 500 16px "Geist", sans-serif; white-space: nowrap; transition: transform .25s, background .25s, color .25s; }
+  .run:hover { transform: scale(1.03); }
+  .run[disabled] { background: rgba(255,255,255,.14); color: #fff; cursor: default; transform: none; }
+  .note { position: absolute; left: 12.5vw; right: 12.5vw; bottom: calc(16.4vh - 38px); text-align: right; padding-right: 13.2vw; font-size: 13px; color: var(--muted); opacity: 0; }
+  .note b { color: #fff; font-weight: 500; }
+
+  .tag { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0;
+    font: 500 11px "Geist Mono", monospace; letter-spacing: .01em; color: #03080d; background: #e9eef3; padding: 5px 8px; border-radius: 2px; white-space: nowrap; }
+  .tag b { font-weight: 500; opacity: .55; margin-right: 7px; }
+  .tag::after { content: ""; position: absolute; top: 100%; left: 8px; width: 1px; height: 26px; background: rgba(233, 238, 243, .55); transform-origin: top; transform: rotate(32deg); }
+  .tag::before { content: ""; position: absolute; left: -9.5px; top: calc(100% + 19px); width: 7px; height: 7px; border: 1px solid #e9eef3; background: var(--bg); }
+
+  /* final screen: sample findings (as in trial 9) */
+  .tag { transition: opacity .5s; padding: 4px 7px; }
+  .tag.on { opacity: .96; }
+  .tag::before { display: none; }
+  .tag::after { left: auto; }
+  .tag.l::after { right: 8px; transform: rotate(-32deg); }
+  .tag.r::after { left: 8px; transform: rotate(32deg); }
+  .pins { position: absolute; inset: 0; pointer-events: none; }
+  .pin { all: unset; position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; cursor: pointer; opacity: 0; transition: opacity .5s; }
+  .pin.on { opacity: 1; pointer-events: auto; }
+  .pin::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -4.5px 0 0 -4.5px;
+    border: 1px solid rgba(213, 220, 228, .8); background: rgba(3, 8, 13, .7); transition: transform .3s, border-color .3s, background .3s; }
+  .pin.race::before { border-color: var(--race); }
+  .pin.hot::before { transform: scale(1.7) rotate(45deg); background: var(--race); border-color: #fff; }
+  .pin.safe.hot::before { background: var(--safe); }
+  .card { position: absolute; left: 0; top: 0; width: 292px; padding: 16px 18px 15px; border-radius: 14px; pointer-events: none;
+    background: rgba(12, 19, 28, .86); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(16px);
+    box-shadow: 0 24px 60px rgba(0,0,0,.5); opacity: 0; transform: translateY(6px) scale(.98); transition: opacity .25s, transform .25s; }
+  .card.on { opacity: 1; transform: none; }
+  .card .v { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; }
+  .card .v::before { content: ""; width: 7px; height: 7px; transform: rotate(45deg); background: currentColor; }
+  .card .v.race { color: var(--race); } .card .v.safe { color: var(--safe); }
+  .card .v.safe::before { border-radius: 50%; }
+  .card .conf { float: right; font-size: 12px; color: var(--label); }
+  .card .fn { margin: 10px 0 2px; font: 500 15px "Geist Mono", monospace; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+  .card .loc { font: 400 12px "Geist Mono", monospace; color: var(--muted); }
+  .card .th { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 12px; color: var(--muted); align-items: center; }
+  .card .th i { width: 18px; height: 2px; border-radius: 2px; background: #fff; display: block; }
+  .card .th i.b { background: #7fe3ff; }
+  .card .th i.x { width: 7px; height: 7px; margin-left: 5px; transform: rotate(45deg); background: var(--race); border-radius: 0; }
+  .card .th code { font-family: "Geist Mono", monospace; color: #fff; }
+
+  /* on hover: name only */
+  .card { width: auto; padding: 7px 11px 7px 10px; border-radius: 3px; white-space: nowrap; display: flex; align-items: center; gap: 9px;
+    font: 500 12px "Geist Mono", monospace; color: #fff; background: rgba(12, 19, 28, .9); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .card .v { gap: 0; }
+
+  /* cursor: dot plus a trailing ring; snaps to a card when over one */
+  .stage.cur-on, .stage.cur-on .pin { cursor: none; }
+  .cur, .curdot { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; z-index: 5; }
+  .curdot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; transition: opacity .25s; }
+  .cur { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+  .cur i { position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.55); border-radius: 50%;
+    transition: transform .5s cubic-bezier(.2,.8,.2,1), border-radius .45s, border-color .35s, border-width .35s, opacity .25s; }
+  .cur.lock i { transform: rotate(45deg) scale(.84); border-radius: 3px; border-width: 1.5px; border-color: var(--race); }
+  .cur.lock.safe i { border-color: var(--safe); }
+  .cur.show, .curdot.show { opacity: 1; }
+
+  .dots { position: absolute; right: 4.9vw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.22); transition: background .4s, transform .4s; }
+  .dots i.on { background: #fff; transform: scale(1.5); }
+  .demo { position: absolute; left: 4.9vw; bottom: 22px; font-size: 12px; color: #6f7f90; }
+
+  @media (prefers-reduced-motion: reduce) { .w { animation-duration: .01s !important; animation-delay: 0s !important; } .hint i { animation: none; } }
+  /* custom menus for Kernel version / Triage engine (open upward, glass) */
+  .field { position: relative; }
+  .field select[hidden] { display: none; }
+  .dd { all: unset; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 96px; cursor: pointer; font: 400 16px "Geist", sans-serif; color: #fff; white-space: nowrap; border-radius: 6px; }
+  .dd.wide { min-width: 172px; }
+  .dd svg { flex: none; transition: transform .2s; } .dd[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .ddm { position: absolute; left: -24px; bottom: calc(100% + 30px); z-index: 20; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 28px;
+    max-height: 62vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(169,182,196,.3) transparent;
+    background: rgba(25, 30, 38, .86); -webkit-backdrop-filter: blur(36px); backdrop-filter: blur(36px);
+    border: 1px solid rgba(255,255,255,.14); box-shadow: 0 24px 60px rgba(0,0,0,.5);
+    opacity: 0; transform: translateY(8px); transition: opacity .18s, transform .18s; }
+  .ddm.on { opacity: 1; transform: none; }
+  .ddm[hidden] { display: none; }
+  .ddm button { all: unset; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 16px; cursor: pointer; font: 400 16px "Geist", sans-serif; color: #fff; white-space: nowrap; }
+  .ddm.ver button { min-height: 42px; font-family: "Geist Mono", monospace; font-size: 15px; }
+  .ddm button:hover, .ddm button:focus-visible { background: #1C2B3B; outline: none; }
+  .ddm button[aria-selected="true"] { background: #0B131C; font-weight: 500; }
+  .ddm button:disabled { color: rgba(169,182,196,.5); cursor: not-allowed; background: none; } .ddm button:disabled .h { color: inherit; }
+  .ddm button .h { margin-left: auto; padding-left: 24px; font: 400 13px "Geist", sans-serif; color: #A9B6C4; }
+  .ddm button svg { flex: none; }
+  .field input:focus-visible, .run:focus-visible, .dd:focus-visible, .check input:focus-visible, nav.tabs a:focus-visible, .brand:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="track" id="track">
+  <div class="stage" id="stage">
+    
+    <canvas id="cloud" aria-hidden="true"></canvas>
+    <div class="veil" id="veil"></div>
+
+    <div class="open" id="open"><h1 id="h1"></h1></div>
+    <div class="hint" id="hint">Scroll<i></i></div>
+
+    <div class="cap" id="cap1"><small>01 -- Find candidates</small><p>Racemap finds places where two threads <span>can touch the same data,</span></p></div>
+    <div class="cap" id="cap2"><small>02 -- Triage each one</small><p>then judges whether each one <span>is likely protected.</span></p></div>
+
+    <div class="hero" id="hero">
+      <h2>Scan <span class="dim">a kernel tree for</span><br>race conditions.</h2>
+      <p class="lede">Racemap finds places where two threads can touch the same data, then judges whether each one is likely protected. You review the list.</p>
+    </div>
+    <div class="pins" id="pins"></div>
+    <div class="card" id="card" role="status" aria-live="polite"></div>
+    <div class="cur" id="cur"><i></i></div><div class="curdot" id="curdot"></div>
+
+    <form class="bar" id="bar" onsubmit="return false">
+      <div class="field grow"><label for="kpath">Kernel source path</label><input id="kpath" value="tests/sample_kernel" spellcheck="false"></div>
+      <div class="field"><label for="kver">Kernel version</label>
+        <select id="kver" class="short"></select></div>
+      <div class="field"><label for="llm">Triage engine</label>
+        <select id="llm"></select></div>
+      <label class="check"><input id="patchGap" type="checkbox" checked> Check for missing fixes</label>
+      <label class="check" id="extWrap" title="Run the shipped Coccinelle and Semgrep rules instead of the built-in matcher."><input id="ext" type="checkbox"> <span id="extLbl">Use shipped rules</span></label>
+      <button class="run" id="runScan" type="button">Run scan</button>
+    </form>
+    <div class="note" id="note"></div>
+
+    <a class="brand" href="#" id="brand"><svg width="28" height="28" viewBox="0 0 96 96" aria-hidden="true"><path fill="currentColor" d="M28 24C30.474 24 32.8476 24.4292 35.0518 25.2148C35.0182 25.8056 35 26.4008 35 27C35 37.843 40.5684 47.3834 49 52.9238V71C49 82.598 39.598 92 28 92C16.402 92 7 82.598 7 71V45C7 33.402 16.402 24 28 24Z"/><path fill="currentColor" d="M89 27C89 39.7025 78.7025 50 66 50C53.2975 50 43 39.7025 43 27C43 14.2975 53.2975 4 66 4C78.7025 4 89 14.2975 89 27Z"/></svg>racemap</a>
+    <nav class="tabs" aria-label="Mode">
+      <a href="#" id="tabScan" aria-current="page">Scan a tree</a>
+      <a href="#" id="tabCompare">Compare two trees</a>
+      <a href="#" id="tabDriver">Bring your own driver</a>
+    </nav>
+    <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
+  const ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // opening headline, word by word
+  const WORDS = [['Scan', 0], ['a', 1], ['kernel', 1], ['tree', 1], ['for', 1], ['race', 0], ['conditions.', 0]];
+  WORDS.forEach(([w, dim], i) => {
+    const s = document.createElement('span'); s.className = 'w' + (dim ? ' dim' : ''); s.textContent = w;
+    s.style.animationDelay = (0.2 + i * 0.09) + 's';
+    $('h1').appendChild(s); $('h1').appendChild(document.createTextNode(' '));
+  });
+
+  const canvas = $('cloud'), stage = $('stage');
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!gl) return;
+
+  const W = 2.05, D = 1.55, TR = 12;
+  const HEIGHT_GLSL = `
+    float H(vec2 p, float t) {
+      float a = 0.42 * sin(p.x * 2.1 + t * 0.22 + 1.3 * sin(p.y * 1.7 - t * 0.16)) * cos(p.y * 1.6 + t * 0.18);
+      float b = 0.17 * sin(p.x * 5.3 - p.y * 3.1 + t * 0.34);
+      float c = 0.07 * sin(p.y * 9.0 + p.x * 4.0 + t * 0.5);
+      float rx = p.x - 0.15 + 0.32 * sin(p.y * 1.5 + t * 0.12);
+      return a + b + c + 0.62 * exp(-rx * rx * 7.0);
+    }`;
+  function H(x, y, t) {
+    const a = 0.42 * Math.sin(x * 2.1 + t * 0.22 + 1.3 * Math.sin(y * 1.7 - t * 0.16)) * Math.cos(y * 1.6 + t * 0.18);
+    const b = 0.17 * Math.sin(x * 5.3 - y * 3.1 + t * 0.34);
+    const c = 0.07 * Math.sin(y * 9.0 + x * 4.0 + t * 0.5);
+    const rx = x - 0.15 + 0.32 * Math.sin(y * 1.5 + t * 0.12);
+    return a + b + c + 0.62 * Math.exp(-rx * rx * 7.0);
+  }
+
+  const VS = `
+    precision highp float;
+    attribute vec2 aUV; attribute vec2 aCode; attribute vec2 aRnd;
+    uniform mat4 uMVP; uniform float uTime, uAspect, uShift, uDpr, uScale;
+    uniform vec2 uMouse; uniform float uMouseE;
+    uniform float uIntro, uMorph, uScan;
+    uniform float uReach, uTh, uJudge, uRace, uWave; uniform vec2 uPin, uDir;        // two threads advanced by scroll position
+    uniform vec2 uTrA[${TR}]; uniform vec2 uTrB[${TR}]; uniform float uTrail; uniform vec3 uFlash;
+    varying vec3 vCol; varying float vA;
+    ${HEIGHT_GLSL}
+    vec4 proj(vec2 uv, float y) {
+      vec4 c = uMVP * vec4(uv.x * ${W.toFixed(2)}, y, uv.y * ${D.toFixed(2)}, 1.0);
+      c.x += uShift * c.w; return c;
+    }
+    void main() {
+      // from code line to surface: upper lines lift off first
+      float delay = 0.36 * (aUV.y * 0.5 + 0.5) + 0.14 * aRnd.x;
+      float m = clamp(uMorph * 1.5 - delay, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
+
+      float y = H(aUV, uTime);
+      vec4 p0 = proj(aUV, y);
+      vec2 dm = (p0.xy / p0.w - uMouse) * vec2(uAspect, 1.0);
+      float d = length(dm);
+      float near = exp(-d * d * 14.0);
+      y += uMouseE * m * (0.09 * near + 0.022 * sin(d * 26.0 - uTime * 5.0) * exp(-d * 5.0));
+
+      vec2 q = aUV - uPin;
+      float sA = uDir.x * q.x; float sB = uDir.y * q.y;
+      float dA = abs(q.y - 0.30 * sin(sA * 2.4) * sA);
+      float dB = abs(q.x - 0.26 * sin(sB * 2.9) * sB);
+      float reach = (1.0 - uReach) * 1.25;
+      float wA = step(reach, sA) * smoothstep(0.034, 0.0, dA) * (0.4 + 0.6 * pow(0.5 + 0.5 * sin(sA * 15.0 + uTime * 5.5), 3.0));
+      float wB = step(reach, sB) * smoothstep(0.036, 0.0, dB) * (0.4 + 0.6 * pow(0.5 + 0.5 * sin(sB * 15.0 + uTime * 5.5 + 1.7), 3.0));
+      float hA = exp(-pow((sA - reach) * 16.0, 2.0)) * smoothstep(0.06, 0.0, dA) * step(0.0, sA);   // the tip of the trace
+      float hB = exp(-pow((sB - reach) * 16.0, 2.0)) * smoothstep(0.06, 0.0, dB) * step(0.0, sB);
+      wA = (wA + hA * 1.4) * uTh; wB = (wB + hB * 1.4) * uTh;
+      float meet = smoothstep(0.86, 1.0, uReach) * uTh;
+      float hit = exp(-dot(q * vec2(1.0, 0.65), q * vec2(1.0, 0.65)) * 500.0) * meet;
+      float ring = exp(-pow((length(q * vec2(1.0, 0.65)) - meet * 0.22) * 26.0, 2.0)) * meet * (1.0 - meet * 0.4) * uRace;
+      float lq = length(q * vec2(1.0, 0.65));
+      float wv = exp(-pow((lq - uWave * 2.3) * 5.5, 2.0)) * pow(1.0 - uWave, 0.6) * smoothstep(0.0, 0.08, uWave) * uRace * uTh;
+      ring += wv * 1.5; y += wv * 0.09;
+      y += (wA + wB) * 0.03 + hit * 0.06;
+
+      vec4 ps = proj(aUV, y);
+      vec2 surf = ps.xy / ps.w;
+      vec2 code = vec2(aUV.x * 0.84, -aUV.y * 0.74);
+      vec2 pos = mix(code, surf, m);
+      pos.y += sin(m * 3.1416) * 0.05 * (aRnd.y - 0.3);          // slight scatter while lifting
+      gl_Position = vec4(pos, 0.0, 1.0);
+
+      // the cursor trail (A) and the second, roaming trace (B)
+      float ta = 0.0; float tb = 0.0;
+      for (int k = 0; k < ${TR}; k++) {
+        float f = 1.0 - float(k) / ${TR}.0;
+        vec2 e = (pos - uTrA[k]) * vec2(uAspect, 1.0); ta += exp(-dot(e, e) * 900.0) * f;
+        vec2 g = (pos - uTrB[k]) * vec2(uAspect, 1.0); tb += exp(-dot(g, g) * 900.0) * f;
+      }
+      ta = min(ta, 1.0) * uTrail * uMouseE; tb = min(tb, 1.0) * uTrail;
+      vec2 df = (pos - uFlash.xy) * vec2(uAspect, 1.0); float fl = length(df);
+      float flash = (exp(-fl * fl * 160.0) + 0.8 * exp(-pow((fl - (1.0 - uFlash.z) * 0.3) * 30.0, 2.0))) * uFlash.z;
+
+      // verdict: scattered points light red or green in turn (sample data, not real findings)
+      vec2 cell = floor((aUV + 1.0) * 3.5);
+      float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); float h2 = fract(h * 17.31); float h3 = fract(h * 5.77);
+      vec2 dq = (aUV - ((cell + 0.5) / 3.5 - 1.0 + (vec2(h2, h3) - 0.5) * 0.16)) * vec2(1.0, 0.65);
+      float sp = exp(-dot(dq, dq) * 650.0) * step(h, 0.4) * smoothstep(h3 * 0.9, h3 * 0.9 + 0.08, uJudge) * uTh;
+
+      float band = exp(-pow((aUV.x - uScan) * 10.0, 2.0));
+      float hn = clamp(y * 0.75 + 0.42, 0.0, 1.0);
+      vec3 col = mix(vec3(0.10, 0.27, 0.50), vec3(0.50, 0.74, 0.93), hn);
+      col += pow(hn, 5.0) * vec3(0.55, 0.60, 0.62);
+      col += near * uMouseE * vec3(0.30, 0.42, 0.50);
+      vec3 ccode = mix(vec3(0.42, 0.62, 0.84), mix(vec3(0.86, 0.92, 1.0), vec3(0.45, 0.85, 1.0), step(1.5, aCode.y)), step(0.5, aCode.y));
+      col = mix(ccode, col, m);
+      col = mix(col, vec3(1.0), min(wA + ta, 1.0));
+      col = mix(col, vec3(0.45, 0.89, 1.0), min(wB + tb, 1.0));
+      col = mix(col, mix(vec3(0.45, 0.92, 0.58), vec3(1.0, 0.45, 0.40), uRace), min(hit * 1.4 + ring + flash, 1.0));
+      col = mix(col, mix(vec3(0.45, 0.92, 0.58), vec3(1.0, 0.45, 0.40), step(0.5, h2)), min(sp * 1.4, 1.0));
+      col += band * vec3(0.55, 0.78, 1.0) * m;
+
+      float edge = smoothstep(1.0, 0.78, abs(aUV.x)) * smoothstep(1.0, 0.72, abs(aUV.y));
+      float aS = 0.95 * edge * (0.45 + 0.55 * hn);
+      aS *= 1.0 - 0.38 * uTh * (1.0 - min(wA + wB + hit, 1.0));
+      aS = mix(aS, 0.5, min(hit + ring, 1.0)); aS = mix(aS, 0.95, min(sp * 1.5, 1.0));
+      aS += (wA + wB) * 0.6 + band * 0.35 * edge + (ta + tb) * 0.55 + flash;
+      float typed = step((aUV.y * 0.5 + 0.5) + (aUV.x * 0.5 + 0.5) * 0.03, uIntro * 1.06);
+      float aC = aCode.x * typed * (0.8 + 0.2 * step(0.5, aCode.y));
+      vA = mix(aC, aS, smoothstep(0.0, 0.55, m)); vCol = col;
+
+      float s = (0.55 + aRnd.y * 0.75) * (1.0 + (wA + wB) * 1.5 + (hit + ring) * 0.9 + sp * 1.6 + flash * 2.0 + band * 0.8 + near * uMouseE * 0.6 + (ta + tb) * 1.3);
+      gl_PointSize = mix(2.4 * uDpr * uScale / 10.0, s * uDpr * uScale / ps.w, m);
+    }`;
+  const FS = `
+    precision mediump float;
+    varying vec3 vCol; varying float vA;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      gl_FragColor = vec4(vCol * smoothstep(0.5, 0.12, d) * vA, 0.0);
+    }`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const U = {};
+  for (const n of ['uMVP', 'uTime', 'uAspect', 'uShift', 'uDpr', 'uScale', 'uMouse', 'uMouseE', 'uIntro', 'uMorph', 'uScan', 'uReach', 'uTh', 'uJudge', 'uRace', 'uWave', 'uPin', 'uDir', 'uTrA', 'uTrB', 'uTrail', 'uFlash'])
+    U[n] = gl.getUniformLocation(prog, n);
+
+  // ---------- points: one grid serves as both the code page and the surface ----------
+  const NU = 250, NV = 160, N = NU * NV, LINES = NV / 4;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ink = new Uint8Array(LINES * NU);          // 0 empty, 1 plain, 2 bright, 3 cyan
+  let indent = 0;
+  for (let L = 0; L < LINES; L++) {
+    if (rnd() < .14) continue;                      // blank line
+    indent = clamp(indent + [-1, 0, 0, 0, 1, 1][Math.floor(rnd() * 6)], 0, 4);
+    let c = 14 + indent * 11; const end = 70 + rnd() * 150;
+    while (c < end) {
+      const len = 4 + Math.floor(rnd() * 24), r = rnd(), tint = r < .14 ? 3 : r < .34 ? 2 : 1;
+      for (let i = c; i < Math.min(c + len, NU - 12); i++) ink[L * NU + i] = tint;
+      c += len + 3;
+    }
+  }
+  const data = new Float32Array(N * 6);
+  for (let j = 0, k = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+    const t = (j % 4 < 2) ? ink[Math.floor(j / 4) * NU + i] : 0;
+    data[k++] = (i / (NU - 1)) * 2 - 1; data[k++] = (j / (NV - 1)) * 2 - 1;
+    data[k++] = t ? 1 : 0; data[k++] = Math.max(t - 1, 0);
+    data[k++] = rnd(); data[k++] = rnd();
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const at = (n, off) => { const l = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 24, off); };
+  at('aUV', 0); at('aCode', 8); at('aRnd', 16);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST);
+
+  // ---------- kamera ----------
+  const mul = (a, b) => { const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return o; };
+  const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); };
+  const rotY = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); };
+  const rotZ = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); };
+  const trans = (x, y, z) => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+  const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / asp,0,0,0, 0,t,0,0, 0,0,(f + n) / (n - f),-1, 0,0,2 * f * n / (n - f),0]); };
+
+  let MVP, aspect = 1, dpr = 1, vw = 1, vh = 1, SHIFT = 0, SCALE = 1;
+  const cam = { rx: 0, ry: 0 };
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!stage.clientWidth || !stage.clientHeight) return;      // hidden: keep the last good size
+    vw = stage.clientWidth; vh = stage.clientHeight;
+    canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    aspect = vw / vh; SCALE = vh / 100;
+  }
+  // the page lives in an iframe that is hidden while other views are open: watch the stage itself, not the window
+  if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(stage); else addEventListener('resize', resize);
+  resize();
+
+  // ---------- durum ----------
+  const S = { t: 0, introT: 0, p: 0, ps: 0, scan: -1.4, scanT: -1, mouseE: 0, mx: 0, my: 0, tmx: 0, tmy: 0, lastMove: -9, inside: false,
+    flash: [0, 0, 0], flashCool: 0, px: -999, py: -999, hover: 0, pin: null, pinHeld: null, focusPin: null };
+  const trA = new Float32Array(TR * 2), trB = new Float32Array(TR * 2);
+  let trAcc = 0;
+  const PIN = [0.02, -0.12];                      // where the two traces meet
+  // sample findings on the final screen (placeholder; data from a sample scan)
+  const C = [
+    ['mystery/mystery_driver.c', 57, 'myx_encrypt_frame', 1, .7, 'ctx->iv'], ['net/tls/tls_sw.c', 20, 'tls_do_encryption', 1, .7, 'ctx->iv'],
+    ['net/tls/tls_sw.c', 33, 'tls_do_decryption', 1, .7, 'ctx->iv'], ['crypto/algif_skcipher.c', 9, '_skcipher_recvmsg_vuln', 1, .7, 'ctx->iv'],
+    ['fs/splice_race.c', 24, 'splice_to_sink', 1, .7, 'pipe->bufs[].page'], ['fs/vmsplice_race.c', 21, 'vmsplice_crypt', 1, .7, 'gup pages'],
+    ['io_uring/io_uring_advanced.c', 16, 'io_adv_crypt', 1, .7, 'req->imu'], ['io_uring/io_uring_advanced.c', 37, 'io_adv_send', 1, .7, 'req->imu'],
+    ['io_uring/io_uring_advanced.c', 39, 'io_adv_send', 1, .7, 'io_mapped_ubuf'], ['io_uring/io_uring_crypto.c', 20, 'io_crypto_issue', 1, .7, 'req->imu'],
+    ['net/zerocopy_race.c', 17, 'zc_send_patch', 1, .7, 'skb_shared_info'], ['net/tipc/crypto.c', 26, 'tipc_aead_decrypt', 1, .7, 'skb(shared_frag)'],
+    ['crypto/algif_skcipher.c', 23, '_skcipher_recvmsg_fixed', 0, .6, 'ctx->iv'], ['fs/splice_race.c', 39, 'splice_to_sink', 0, .6, 'pipe->bufs[].page'],
+    ['fs/vmsplice_race.c', 29, 'vmsplice_crypt', 0, .6, 'gup pages'], ['io_uring/io_uring_advanced.c', 22, 'io_adv_crypt', 0, .6, 'req->imu'],
+    ['io_uring/io_uring_advanced.c', 23, 'io_adv_crypt', 0, .6, 'req->imu'], ['io_uring/io_uring_advanced.c', 44, 'io_adv_send', 0, .6, 'req->imu'],
+    ['io_uring/io_uring_advanced.c', 47, 'io_adv_send', 0, .6, 'io_mapped_ubuf'], ['io_uring/io_uring_crypto.c', 25, 'io_crypto_issue', 0, .6, 'req->imu'],
+    ['net/zerocopy_race.c', 24, 'zc_send_patch', 0, .6, 'skb_shared_info'], ['drivers/char/random.c', 17, 'crng_reseed', 0, .6, 'ctx->iv'],
+    ['drivers/char/random.c', 29, 'crng_make_state', 0, .6, 'ctx->iv'],
+  ];
+  const FILE_AT = { 'drivers/char/random.c': [-.02, -.52], 'crypto/algif_skcipher.c': [.10, .10], 'mystery/mystery_driver.c': [.20, -.70],
+    'net/tls/tls_sw.c': [.30, -.22], 'net/tipc/crypto.c': [.44, .34], 'net/zerocopy_race.c': [.52, -.55], 'fs/splice_race.c': [.60, -.02],
+    'fs/vmsplice_race.c': [.70, .30], 'io_uring/io_uring_advanced.c': [.78, -.32], 'io_uring/io_uring_crypto.c': [.90, .12] };
+  const FEATURED = new Set()   /* no pinned labels: names appear only on hover */, seenF = {};
+  const pinsEl = $('pins'), card = $('card');
+  const PINS_ALL = C.map((c, i) => {
+    const n = seenF[c[0]] = (seenF[c[0]] || 0) + 1, base = FILE_AT[c[0]], a = n * 2.399963, r = n === 1 ? 0 : .045 + .022 * n;
+    const p = { i, file: c[0], line: c[1], fn: c[2], race: c[3], conf: c[4], field: c[5],
+      u: base[0] - .3 + Math.cos(a) * r * .8, v: base[1] * .72 - .1 + Math.sin(a) * r * 1.25, x: 0, y: 0 };
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pin ' + (p.race ? 'race' : 'safe');
+    b.setAttribute('aria-label', `${p.race ? 'Likely race' : 'Likely safe'}: ${p.fn}, ${p.file} line ${p.line}`);
+    b.addEventListener('focus', () => { S.focusPin = p; }); b.addEventListener('blur', () => { if (S.focusPin === p) S.focusPin = null; });
+    pinsEl.appendChild(b); p.el = b;
+    if (FEATURED.has(i)) { const tg = document.createElement('div'); p.side = (i === 7 || i === 11) ? 'r' : 'l';
+      tg.className = 'tag ' + p.side; tg.textContent = c[0].split('/').pop() + ':' + c[1]; pinsEl.appendChild(tg); p.tag = tg; }
+    return p;
+  });
+  // 13 of the 23 sample markers are shown (about one per file), so the cursor is not always on top of one
+  const KEEP = new Set([0, 1, 3, 4, 5, 7, 9, 10, 11, 14, 18, 19, 21]);
+  const PINS = PINS_ALL.filter(p => KEEP.has(p.i) || (p.el.remove(), false));
+  function showCard(p) {
+    card.innerHTML = `<span class="v ${p.race ? 'race' : 'safe'}"></span>${p.fn}()`;     // name only
+    card.classList.add('on');
+  }
+
+  function project(u, v, t) {
+    let y = H(u, v, t); const m = MVP;
+    const pr = yy => { const x = u * W, z = v * D;
+      const cw = m[3] * x + m[7] * yy + m[11] * z + m[15];
+      return [(m[0] * x + m[4] * yy + m[8] * z + m[12] + SHIFT * cw) / cw, (m[1] * x + m[5] * yy + m[9] * z + m[13]) / cw]; };
+    const p0 = pr(y), dx = (p0[0] - S.mx) * aspect, dy = p0[1] - S.my, d = Math.hypot(dx, dy);
+    y += S.mouseE * (0.09 * Math.exp(-d * d * 14) + 0.022 * Math.sin(d * 26 - t * 5) * Math.exp(-d * 5));
+    const p = pr(y); return [(p[0] * .5 + .5) * vw, (1 - (p[1] * .5 + .5)) * vh];
+  }
+
+  stage.addEventListener('pointermove', e => {
+    const r = stage.getBoundingClientRect();
+    S.px = e.clientX - r.left; S.py = e.clientY - r.top; S.tmx = (S.px / vw) * 2 - 1; S.tmy = 1 - ((e.clientY - r.top) / vh) * 2;
+    S.lastMove = performance.now() / 1000; S.inside = true;
+    S.mouse = e.pointerType === 'mouse'; S.overUi = !!e.target.closest('.bar, nav, a.brand');
+  });
+  stage.addEventListener('pointerleave', () => { S.inside = false; S.px = -999; });
+
+  const maxScroll = () => $('track').offsetHeight - innerHeight;
+  const readScroll = () => { S.p = clamp(scrollY / Math.max(maxScroll(), 1)); };
+  addEventListener('scroll', readScroll, { passive: true }); readScroll(); S.ps = S.p;
+  $('tabScan').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: maxScroll(), behavior: REDUCED ? 'auto' : 'smooth' }); });
+  $('brand').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); });
+
+  const run = $('runScan'), note = $('note'), NOTE0 = note.innerHTML;
+  
+  // ---- hooks into the app (parent window) ----
+  const APP = (window.parent && window.parent !== window && window.parent.RM) || null;
+  const ENG = { auto: 'Auto', heuristic: 'Heuristic (offline)', ollama: 'Ollama', anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini' };
+  const ONLINE = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini' };
+  const cfg = APP ? APP.startConfig() : { engines: ['heuristic'], versions: ['6.8'], path: 'tests/sample_kernel', llm: 'heuristic', kver: '6.8', patchGap: true };
+  const EST = cfg.status || {};
+  $('llm').innerHTML = cfg.engines.map(e => `<option value="${e}" ${EST[e] && !EST[e].ready ? 'disabled' : ''}>${ENG[e] || e}</option>`).join('');
+  $('kver').innerHTML = cfg.versions.map(v => `<option>${v}</option>`).join('');
+  $('llm').value = cfg.llm; $('kver').value = cfg.kver; $('kpath').value = cfg.path; $('patchGap').checked = cfg.patchGap;
+  // The rule engines are opt-in, and Coccinelle has no Windows build, so the
+  // switch reports what the server can reach instead of offering a run that
+  // would silently do less.
+  $('ext').checked = !!cfg.ext;
+  const TL = cfg.tools || {};
+  if (!TL.spatch && !TL.semgrep) {
+    $('ext').disabled = true;
+    $('extLbl').textContent = 'Needs spatch or semgrep';
+  } else {
+    const have = [TL.spatch && 'Coccinelle', TL.semgrep && 'Semgrep'].filter(Boolean).join(' + ');
+    $('extWrap').title += ' ' + have + ' available.';
+  }
+  function engineNote() {
+    const e = $('llm').value;
+    note.textContent = ONLINE[e] ? `Runs online. Code around each candidate is sent to ${ONLINE[e]}.`
+      : e === 'ollama' ? 'Runs on this machine through your local Ollama server.'
+      : e === 'auto' ? 'Uses the first engine that is ready. Online engines send code around each candidate.'
+      : 'Runs offline on this machine. Nothing is sent anywhere.';
+  }
+  $('llm').addEventListener('change', engineNote); engineNote();
+  // native selects stay as the value holders; a designed menu sits on top of them
+  const ENG_HINT = { auto: 'First ready engine', heuristic: 'No key needed', ollama: 'Local server', anthropic: 'Key in .env', openai: 'Key in .env', gemini: 'Key in .env' };
+  const CARET = '<svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="#8fa0b3" stroke-width="1.6" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
+  const CHECK = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5l3 3 6-6.5"/></svg>';
+  const MENUS = [];
+  function fancy(sel, label, width, cls, hint) {
+    sel.hidden = true;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dd ' + (cls === 'eng' ? 'wide' : ''); b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+    const m = document.createElement('div'); m.className = 'ddm ' + cls; m.hidden = true; m.style.width = width + 'px'; m.setAttribute('role', 'listbox'); m.setAttribute('aria-label', label);
+    sel.after(b); b.after(m);
+    const paint = () => {
+      const o = sel.options[sel.selectedIndex]; b.innerHTML = `<span>${o ? o.textContent : ''}</span>${CARET}`; b.setAttribute('aria-label', `${label}: ${o ? o.textContent : ''}`);
+      m.innerHTML = [...sel.options].map(x => `<button type="button" role="option" aria-selected="${x.value === sel.value}" data-v="${x.value}" ${x.disabled ? 'disabled aria-disabled="true"' : ''}>${x.value === sel.value ? CHECK : ''}<span>${x.textContent}</span>${hint && (EST[x.value] || hint[x.value]) ? `<span class="h">${EST[x.value] ? EST[x.value].note : hint[x.value]}</span>` : ''}</button>`).join('');
+    };
+    const close = (focus) => { if (m.hidden) return; m.classList.remove('on'); m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (focus) b.focus(); };
+    const open = () => { MENUS.forEach(c => c()); paint(); m.hidden = false; b.setAttribute('aria-expanded', 'true'); requestAnimationFrame(() => m.classList.add('on'));
+      const cur = m.querySelector('[aria-selected="true"]') || m.firstElementChild; if (cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: 'nearest' }); } };
+    b.addEventListener('click', () => m.hidden ? open() : close());
+    m.addEventListener('click', e => { const it = e.target.closest('[data-v]'); if (!it || it.disabled) return; sel.value = it.dataset.v; sel.dispatchEvent(new Event('change')); paint(); close(true); });
+    m.addEventListener('keydown', e => { const items = [...m.children].filter(x => !x.disabled), i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]; if (n) n.focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(true); } else if (e.key === 'Tab') close(); });
+    document.addEventListener('pointerdown', e => { if (!m.contains(e.target) && !b.contains(e.target)) close(); });
+    MENUS.push(() => close()); paint(); sel.addEventListener('change', paint);
+  }
+  fancy($('kver'), 'Kernel version', 200, 'ver');
+  fancy($('llm'), 'Triage engine', 360, 'eng', ENG_HINT);
+  function submit() {
+    if (!$('kver').value) { note.textContent = 'Kernel version is required.'; return; }
+    const c = { path: $('kpath').value.trim() || 'tests/sample_kernel', llm: $('llm').value, kver: $('kver').value, patchGap: $('patchGap').checked, ext: $('ext').checked };
+    if (APP) APP.scanFromStart(c); else note.textContent = 'Open this page through the racemap app to run a scan.';
+  }
+  run.addEventListener('click', submit);
+  $('kpath').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  $('tabCompare').addEventListener('click', e => { e.preventDefault(); if (APP) APP.go('compare'); });
+  $('tabDriver').addEventListener('click', e => { e.preventDefault(); if (APP) APP.go('driver'); });
+  window.rmToForm = () => scrollTo({ top: maxScroll(), behavior: 'auto' });
+  window.rmSync = (c) => { $('kpath').value = c.path; $('patchGap').checked = c.patchGap; $('ext').checked = !!c.ext; [['kver', c.kver], ['llm', c.llm]].forEach(([id, v]) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); }); };
+
+
+  const show = (el, o, dy = 0) => { el.style.opacity = o.toFixed(3); el.style.transform = dy ? `translateY(${dy.toFixed(1)}px)` : ''; el.style.pointerEvents = o > .6 ? '' : 'none'; el.style.visibility = o > .02 ? '' : 'hidden'; };
+  const dots = [...$('dots').children];
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, .05); last = now;
+    if (!REDUCED) S.t += dt * .65;
+    S.introT += dt;
+    S.ps += (S.p - S.ps) * (REDUCED ? 1 : 1 - Math.exp(-dt * 6));     // a little inertia on scroll
+    const p = S.ps;
+
+    // ---- scroll to scene ----
+    const morph = ss(.06, .28, p);
+    const reach = clamp((p - .22) / .24); const judge = clamp((p - .5) / .24);
+    const th = ss(.2, .25, p) * (1 - ss(.78, .85, p));
+    const fin = ss(.78, .97, p);
+    const intro = REDUCED ? 1 : clamp(S.introT / 2.2);
+    SHIFT = (aspect > 1.3 ? .2 : .05) * fin;
+    stage.style.setProperty('--m0', lerp(-40, 33, fin) + '%'); stage.style.setProperty('--m1', lerp(-13, 60, fin) + '%');
+
+    const k = 1 - Math.exp(-dt * 7);
+    S.mx += (S.tmx - S.mx) * k; S.my += (S.tmy - S.my) * k;
+    const active = S.inside && (now / 1000 - S.lastMove) < 2.5 && !REDUCED;
+    S.mouseE += ((active ? 1 : 0) - S.mouseE) * (1 - Math.exp(-dt * (active ? 5 : 1.2)));
+    cam.ry += ((REDUCED ? 0 : S.mx * .05) - cam.ry) * (1 - Math.exp(-dt * 2.5));
+    cam.rx += ((REDUCED ? 0 : -S.my * .03) - cam.rx) * (1 - Math.exp(-dt * 2.5));
+    const glide = ss(.08, .97, p);
+    const P = persp(34 * Math.PI / 180, aspect, .1, 30);
+    const V = mul(trans(0, lerp(-.16, -.02, glide), lerp(-3.75, -3.9, glide)),
+      mul(rotX(lerp(.9, .62, ss(.06, .5, p)) + cam.rx), mul(rotZ(lerp(0, -.16, glide)), rotY(lerp(.34, -.5, glide) + cam.ry))));
+    MVP = mul(P, V);
+
+    // ---- final screen: cursor trail plus the roaming trace ----
+    trAcc += dt;
+    if (trAcc > .035) { trAcc = 0; trA.copyWithin(2, 0, TR * 2 - 2); trA[0] = S.mx; trA[1] = S.my; }
+    for (let i = 0; i < TR; i++) { const tt = S.t * 1.5 - i * .075;
+      trB[i * 2] = .42 + .36 * Math.sin(tt * .47) + .06 * Math.sin(tt * 1.9); trB[i * 2 + 1] = .08 + .42 * Math.sin(tt * .63 + 1.3); }
+    S.flashCool -= dt; S.flash[2] = Math.max(0, S.flash[2] - dt / 1.3);
+    if (false && fin > .9 && S.mouseE > .5 && S.flashCool < 0 && Math.hypot((S.mx - trB[0]) * aspect, S.my - trB[1]) < .07) {
+      S.flash = [(S.mx + trB[0]) / 2, (S.my + trB[1]) / 2, 1]; S.flashCool = 1.6;
+    }
+
+    // ---- scan band (demo) ----
+    if (S.scanT >= 0) {
+      S.scanT += dt; S.scan = -1.25 + 2.5 * ss(0, 2.6, S.scanT);
+      if (S.scanT > 3.2) { S.scanT = -1; S.scan = -1.4; run.disabled = false; run.textContent = 'Run scan'; note.innerHTML = '<b>Demo:</b> the scan screen opens here.'; setTimeout(() => { note.innerHTML = NOTE0; }, 3500); }
+    }
+
+    // ---- metinler ----
+    const oOpen = 1 - ss(.03, .11, p);
+    show($('open'), oOpen, -p * 500); show($('hint'), oOpen * ss(1.6, 2.4, S.introT));
+    const c1 = ss(.12, .19, p) * (1 - ss(.43, .48, p)), c2 = ss(.5, .56, p) * (1 - ss(.74, .79, p));
+    show($('cap1'), c1, (1 - ss(.12, .19, p)) * 30 - ss(.43, .48, p) * 30);
+    show($('cap2'), c2, (1 - ss(.5, .56, p)) * 30 - ss(.74, .79, p) * 30);
+    const oFin = ss(.86, .98, p);
+    show($('hero'), oFin, (1 - oFin) * 26); show($('bar'), ss(.9, 1, p), (1 - ss(.9, 1, p)) * 36); show($('note'), ss(.94, 1, p));
+    $('veil').style.opacity = lerp(1, .8, fin);
+    // final screen: cards, plus the two traces on hover
+    const pinsOn = p > .96 && S.scanT < 0;
+    let nearP = null, nd = 30 * 30;
+    for (const q of PINS) {
+      const [x, y] = project(q.u, q.v, S.t); q.x = x; q.y = y;
+      if (pinsOn) { const dd = (x - S.px) ** 2 + (y - S.py) ** 2; if (dd < nd) { nd = dd; nearP = q; } }
+    }
+    if (pinsOn && S.pin) {                                   // no flicker: stays selected until the pointer is 64 px away
+      const dd = (S.pin.x - S.px) ** 2 + (S.pin.y - S.py) ** 2;
+      if (dd < 64 * 64 && (!nearP || nearP === S.pin || nd > 14 * 14)) nearP = S.pin;
+    }
+    if (pinsOn && S.focusPin && !nearP) nearP = S.focusPin;
+    if (nearP !== S.pin) { S.pin = nearP; if (nearP) { S.pinHeld = nearP; showCard(nearP); } else card.classList.remove('on'); }
+    S.hover += ((S.pin ? 1 : 0) - S.hover) * (1 - Math.exp(-dt * (S.pin ? 3.2 : 6)));
+    for (const q of PINS) {
+      q.el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
+      q.el.classList.toggle('on', pinsOn); q.el.classList.toggle('hot', q === S.pin);
+      if (q.tag) {
+        const ox = q.side === 'l' ? -q.tag.offsetWidth + 8 - 17 : 17 - 8;
+        q.tag.style.transform = `translate(${Math.min(q.x + ox, vw - q.tag.offsetWidth - 12).toFixed(1)}px,${(q.y - 52).toFixed(1)}px)`;   // never past the right edge
+        q.tag.classList.toggle('on', pinsOn && q !== S.pin);
+      }
+    }
+    // cursor
+    const curOn = S.mouse && S.inside && !S.overUi;
+    stage.classList.toggle('cur-on', !!curOn);
+    const tx = S.pin ? S.pin.x : S.px, ty = S.pin ? S.pin.y : S.py;
+    if (S.cx === undefined || !curOn) { S.cx = tx; S.cy = ty; }
+    const ck = REDUCED ? 1 : 1 - Math.exp(-dt * (S.pin ? 16 : 11)); S.cx += (tx - S.cx) * ck; S.cy += (ty - S.cy) * ck;
+    const cur = $('cur'), cd = $('curdot');
+    cur.style.transform = `translate(${S.cx.toFixed(1)}px,${S.cy.toFixed(1)}px)`; cd.style.transform = `translate(${S.px.toFixed(1)}px,${S.py.toFixed(1)}px)`;
+    cur.classList.toggle('show', !!curOn); cd.classList.toggle('show', !!curOn && !S.pin);
+    cur.classList.toggle('lock', !!S.pin); cur.classList.toggle('safe', !!S.pin && !S.pin.race);
+
+    const hp = S.pinHeld, useHover = p > .9 && hp && S.hover > .002;
+    if (hp) { let cx = hp.x + 24, cy = hp.y - 44; if (cx + card.offsetWidth > vw - 16) cx = hp.x - 24 - card.offsetWidth;
+      card.style.left = cx.toFixed(0) + 'px'; card.style.top = cy.toFixed(0) + 'px'; }
+    const beat = p < .09 ? 0 : p < .48 ? 1 : p < .8 ? 2 : 3;
+    dots.forEach((d, i) => d.classList.toggle('on', i === beat));
+
+    // ---- draw ----
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniformMatrix4fv(U.uMVP, false, MVP);
+    gl.uniform1f(U.uTime, S.t); gl.uniform1f(U.uAspect, aspect); gl.uniform1f(U.uShift, SHIFT);
+    gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScale, SCALE);
+    gl.uniform2f(U.uMouse, S.mx, S.my); gl.uniform1f(U.uMouseE, S.mouseE);
+    gl.uniform1f(U.uIntro, intro); gl.uniform1f(U.uMorph, morph); gl.uniform1f(U.uScan, S.scan);
+    gl.uniform1f(U.uReach, useHover ? S.hover : reach); gl.uniform1f(U.uJudge, useHover ? 0 : judge); gl.uniform1f(U.uRace, useHover ? hp.race : 1); S.waveT = (useHover && hp.race && S.hover > .9) ? (S.waveT || 0) + dt : 0;
+    gl.uniform1f(U.uWave, useHover ? Math.min((S.waveT % 4.6) / 3.6, 1) : clamp((p - .46) / .2)); gl.uniform1f(U.uTh, useHover ? Math.min(1, S.hover * 5) : th);
+    if (useHover) { gl.uniform2f(U.uPin, hp.u, hp.v); gl.uniform2f(U.uDir, hp.u < .12 ? 1 : -1, hp.v > .25 ? -1 : 1); }
+    else { gl.uniform2f(U.uPin, PIN[0], PIN[1]); gl.uniform2f(U.uDir, 1, 1); }
+    gl.uniform2fv(U.uTrA, trA); gl.uniform2fv(U.uTrB, trB); gl.uniform1f(U.uTrail, 0);
+    gl.uniform3f(U.uFlash, S.flash[0], S.flash[1], S.flash[2]);
+    gl.drawArrays(gl.POINTS, 0, N);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__rm = { S, trB, maxScroll, PINS };
+})();
+</script>
+</body>
+</html>

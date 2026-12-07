@@ -1,4 +1,4 @@
-/* common.c — vulnerable in both old and new (PERSISTENT finding). */
+/* common.c -- vulnerable in both old and new (PERSISTENT finding). */
 #include <crypto/skcipher.h>
 
 static int common_enc(struct sk_ctx *ctx, struct skcipher_request *req)

@@ -2,12 +2,13 @@
 falls through to the next backend if one is unavailable, and always ends at the
 deterministic heuristic so a ranked result is produced even fully offline.
 
-The LLM is a triage filter for false-positive reduction only — never an exploit
+The LLM is a triage filter for false-positive reduction only -- never an exploit
 generator.
 """
 
 from __future__ import annotations
 
+import os
 from typing import Optional
 
 from src.models import Candidate, TriageResult
@@ -23,8 +24,8 @@ class TriagePipeline:
     def __init__(
         self,
         backend: str = "ollama",
-        ollama_model: str = "llama3.2",
-        ollama_host: str = "http://localhost:11434",
+        ollama_model: Optional[str] = None,
+        ollama_host: Optional[str] = None,
         anthropic_model: str = "claude-sonnet-4-6",
         openai_model: str = "gpt-4o-mini",
         gemini_model: str = "gemini-2.0-flash",
@@ -36,7 +37,18 @@ class TriagePipeline:
         self.backend_name = backend
         self.timeout = timeout
         self._model_cfg = {
-            "ollama": {"model": ollama_model, "host": ollama_host},
+            # The web UI builds this pipeline with no model arguments, so the hardcoded
+            # llama3.2 was unreachable from the browser: a host with other models pulled
+            # had no way to say so. An explicit argument (the CLI's --ollama-model) still
+            # wins over the environment.
+            "ollama": {
+                "model": (ollama_model
+                          or os.environ.get("RACEMAP_OLLAMA_MODEL")
+                          or "llama3.2"),
+                "host": (ollama_host
+                         or os.environ.get("RACEMAP_OLLAMA_HOST")
+                         or "http://localhost:11434"),
+            },
             "anthropic": {"model": anthropic_model},
             "openai": {"model": openai_model},
             "gemini": {"model": gemini_model},
@@ -78,9 +90,19 @@ class TriagePipeline:
     def triage(self, candidates: list[Candidate]) -> list[TriageResult]:
         return [self.triage_one(c) for c in candidates]
 
+    def _cache_engine(self) -> str:
+        """The engine identity a cache entry belongs to.
+
+        The model is included, so changing an Ollama model does not serve the old
+        model's verdicts under the new one's name.
+        """
+        cfg = self._model_cfg.get(self.backend_name) or {}
+        model = cfg.get("model") or ""
+        return f"{self.backend_name}:{model}" if model else self.backend_name
+
     def triage_one(self, candidate: Candidate) -> TriageResult:
         if self.cache_enabled and self._cache is not None:
-            key = self._cache.key(candidate)
+            key = self._cache.key(candidate, self._cache_engine())
             hit = self._cache.get(key)
             if hit is not None:
                 return self._cache.to_result(candidate, hit)
@@ -88,7 +110,12 @@ class TriagePipeline:
                 # Demo mode never calls an LLM API; use the offline heuristic.
                 return heuristic_triage(candidate)
             result = self._triage_uncached(candidate)
-            self._cache.put(key, result)
+            # A fallback result is not stored: the heuristic produced it while the
+            # requested engine was unreachable, and caching it under the requested
+            # engine's key would keep serving it once that engine came back, as
+            # though the engine itself had answered.
+            if "fallback" not in (result.model or ""):
+                self._cache.put(key, result)
             return result
         return self._triage_uncached(candidate)
 

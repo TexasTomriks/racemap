@@ -7,7 +7,7 @@
 // lifetime") and its earlier-fixed sibling abort_conn_sync(): a bare
 // `struct hci_conn *` is stored into a wrapper struct and queued via
 // hci_cmd_sync_queue() for deferred/async execution, with no
-// hci_conn_get()/hci_conn_put() pair bracketing its lifetime — a concurrent
+// hci_conn_get()/hci_conn_put() pair bracketing its lifetime -- a concurrent
 // disconnect can free the connection object while the deferred callback is
 // still using it (CWE-416 use-after-free).
 //

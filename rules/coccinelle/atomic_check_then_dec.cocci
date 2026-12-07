@@ -1,5 +1,5 @@
 // racemap: a shared atomic_t is checked via atomic_read() and, if nonzero,
-// decremented via a SEPARATE atomic_dec() call — the check and the modify
+// decremented via a SEPARATE atomic_dec() call -- the check and the modify
 // are two independent atomic operations, not one atomic read-modify-write,
 // so a concurrent atomic_xchg()/atomic_try_cmpxchg() on the same counter
 // between the read and the dec can race: both sides observe the pre-race
@@ -7,13 +7,13 @@
 // gate a freelist push, double-freeing) the underlying resource.
 //
 // Ground truth: CVE-2026-43121, "io_uring/zcrx: fix user_ref race between
-// scrub and refill paths" — io_zcrx_put_niov_uref() used
+// scrub and refill paths" -- io_zcrx_put_niov_uref() used
 // `if (!atomic_read(uref)) return false; atomic_dec(uref);`, racing
 // io_zcrx_scrub()'s atomic_xchg() on the same counter without rq_lock. The
 // race let the same niov get pushed onto a freelist twice (double-free),
 // and further pushes performed an out-of-bounds u32 write past the
 // kvmalloc'd freelist array into the adjacent slab object. Fixed by
-// replacing the read-then-dec with an atomic_try_cmpxchg() loop — a single
+// replacing the read-then-dec with an atomic_try_cmpxchg() loop -- a single
 // atomic compare-and-swap instead of two independent operations.
 //
 // Detects: `if (!atomic_read(X)) { ...; return ...; } ... atomic_dec(X);`
@@ -31,7 +31,7 @@
 // under mdev_list_lock") for the exact shape this rule flags. The zcrx
 // ground-truth bug was real specifically BECAUSE it lacked such a lock;
 // this rule has no way to check for one, so every hit still needs the
-// same manual/LLM-triage pass a human would give any static match — lock-
+// same manual/LLM-triage pass a human would give any static match -- lock-
 // protection is a fundamentally different (and harder to automate)
 // mitigation signal than "was there a nearby atomic_try_cmpxchg()". One
 // hit (fs/smb/server/smb2pdu.c:9507, ksmbd's opinfo->breaking_cnt) looked

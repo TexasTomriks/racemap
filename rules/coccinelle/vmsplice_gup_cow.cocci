@@ -1,4 +1,4 @@
-// racemap Pattern C — vmsplice(): get_user_pages() result fed to a crypto
+// racemap Pattern C -- vmsplice(): get_user_pages() result fed to a crypto
 // request without set_page_dirty/put_page (user page aliased, no COW).
 //
 // Output: // RACEMAP:<file>:<line>:gup pages

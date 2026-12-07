@@ -1,12 +1,12 @@
 /*
- * mystery_driver.c — a realistic (fictional) NIC offload driver.
+ * mystery_driver.c -- a realistic (fictional) NIC offload driver.
  *
  * INTENTIONAL RACE: see line 60.
  *   The TX path encrypts each frame with ctx->iv handed straight into the async
  *   skcipher request (no per-request snapshot). A workqueue callback
  *   (myx_refresh_iv_work) concurrently rewrites ctx->iv via get_random_bytes().
  *   Under concurrent execution the in-flight encryption observes a torn / rotated
- *   IV, breaking confidentiality — exactly the algif_skcipher class of bug.
+ *   IV, breaking confidentiality -- exactly the algif_skcipher class of bug.
  *   This is invisible to single-threaded reading: each function looks fine on
  *   its own; only the cross-thread interleaving is unsafe.
  *
@@ -36,7 +36,7 @@ static void myx_stage_iv(struct myx_ctx *ctx, u8 *iv)
 	ctx->stage_seq = iv[0] ^ iv[15];
 }
 
-/* Workqueue callback — rotates the shared IV with no lock coordinating the TX
+/* Workqueue callback -- rotates the shared IV with no lock coordinating the TX
  * path. This is the racing writer. */
 static void myx_refresh_iv_work(struct work_struct *w)
 {
@@ -45,7 +45,7 @@ static void myx_refresh_iv_work(struct work_struct *w)
 	get_random_bytes(ctx->iv, sizeof(ctx->iv));
 }
 
-/* TX encrypt path — runs on the hot path for every frame. */
+/* TX encrypt path -- runs on the hot path for every frame. */
 static int myx_encrypt_frame(struct myx_ctx *ctx, struct sk_buff *skb)
 {
 	struct skcipher_request *req = ctx->req;

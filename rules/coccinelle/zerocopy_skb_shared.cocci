@@ -1,4 +1,4 @@
-// racemap Pattern D — MSG_ZEROCOPY: skb mutated after skb_zerocopy() without
+// racemap Pattern D -- MSG_ZEROCOPY: skb mutated after skb_zerocopy() without
 // skb_unshare() (shared skb data written while refcount > 1).
 //
 // Output: // RACEMAP:<file>:<line>:skb_shared_info

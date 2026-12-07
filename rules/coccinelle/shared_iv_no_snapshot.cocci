@@ -7,13 +7,13 @@
 // under lock first.
 //
 // v2 (2026-08-24): excludes the request object's own `->iv` field
-// (`req->iv`, `areq->iv`, etc.) forwarded into a fallback/sub-request — this
+// (`req->iv`, `areq->iv`, etc.) forwarded into a fallback/sub-request -- this
 // is a caller-owned, per-operation field with no concurrent-mutation path,
 // unlike the vulnerable shape this rule targets (a persistent, externally-
 // mutable-via-a-second-syscall context field like algif_skcipher's
 // `ctx->iv`). Without this exclusion the rule fired on ~70 safe
 // `skcipher_request_set_crypt(subreq, ..., req->iv)` sites across
-// drivers/crypto/* and arch/*/crypto/* during a tree-wide scan — every one
+// drivers/crypto/* and arch/*/crypto/* during a tree-wide scan -- every one
 // checked was the same safe forwarding idiom, not a real race. The excluded
 // identifier list covers the request-parameter names actually seen in that
 // sweep (req, areq) plus common sibling conventions in the same codebase

@@ -1,4 +1,4 @@
-// racemap Pattern A — io_uring registered buffer (req->imu) fed to a kernel
+// racemap Pattern A -- io_uring registered buffer (req->imu) fed to a kernel
 // crypto/network op without a copy or unpin before reuse.
 //
 // Output: // RACEMAP:<file>:<line>:req->imu

@@ -1,4 +1,4 @@
-"""Part 8 — git log cross-reference (graceful with/without git)."""
+"""Part 8 -- git log cross-reference (graceful with/without git)."""
 
 import shutil
 import subprocess
@@ -45,7 +45,11 @@ def test_recent_commit_flagged(tmp_path):
     c = _cand()
     git_log.annotate(c, repo)
     assert c.recently_modified is True
-    assert "dev@kernel.org" in (c.git_age_note or "")
+    # The rendered age string must not carry an email address: it is printed in the
+    # terminal report and the web UI, where it showed the author's personal address
+    # for every candidate. The address is still available as its own field.
+    assert "@" not in (c.git_age_note or "")
+    assert c.last_author_email == "dev@kernel.org"
 
 
 def test_humanize_ranges():

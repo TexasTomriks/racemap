@@ -1,7 +1,7 @@
-"""racemap — Streamlit dashboard (modern, light/dark themes).
+"""racemap -- Streamlit dashboard (modern, light/dark themes).
 
 Clean, professional, minimal. Light mode by default; a top-right toggle switches
-to dark. No neon colours anywhere — a mat, professional palette throughout. The
+to dark. No neon colours anywhere -- a mat, professional palette throughout. The
 triage layer is a false-positive filter only; it never generates exploits.
 """
 
@@ -205,20 +205,20 @@ input:focus, textarea:focus {{ border-color:{t['accent']} !important; }}
   border-radius:6px; padding:0.5rem 0.9rem; font-weight:600; margin-bottom:0.6rem; }}
 [data-testid="stProgress"] > div > div > div > div {{ background:{t['accent']} !important; }}
 
-/* Fix 3 — tab text colours */
+/* Fix 3 -- tab text colours */
 [data-baseweb="tab"] {{ font-family:{SANS} !important; color:{t['tab_inactive']} !important; }}
 [data-baseweb="tab"] * {{ color:{t['tab_inactive']} !important; }}
 [aria-selected="true"][data-baseweb="tab"] {{ color:{t['text']} !important;
   border-bottom:2px solid {t['accent']} !important; }}
 [aria-selected="true"][data-baseweb="tab"] * {{ color:{t['text']} !important; }}
 
-/* Fix 5 — left rail background on every possible column selector + sidebar */
+/* Fix 5 -- left rail background on every possible column selector + sidebar */
 [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child,
 [data-testid="stHorizontalBlock"] > [data-testid="column"]:first-child,
 section[data-testid="stSidebar"] {{ background:{t['sidebar']} !important;
   border-right:1px solid {t['border']}; }}
 
-/* Fix 2 — st.radio styled as a navigation menu (theme-aware, no white bleed) */
+/* Fix 2 -- st.radio styled as a navigation menu (theme-aware, no white bleed) */
 div[data-testid="stRadio"] [role="radiogroup"] {{ gap:3px; }}
 div[data-testid="stRadio"] label {{ display:flex; align-items:center; width:100%;
   padding:7px 10px; border-radius:6px; border-left:3px solid transparent;
@@ -233,7 +233,7 @@ div[data-testid="stRadio"] label:has(input:checked) {{ border-left:3px solid {t[
 div[data-testid="stRadio"] label:has(input:checked),
 div[data-testid="stRadio"] label:has(input:checked) * {{ color:{t['accent']} !important; }}
 
-/* Fix 4 — file uploader theme (aggressive, all nested elements) */
+/* Fix 4 -- file uploader theme (aggressive, all nested elements) */
 [data-testid="stFileUploader"],
 [data-testid="stFileUploader"] > div,
 [data-testid="stFileUploader"] section,
@@ -245,17 +245,17 @@ section[data-testid="stFileUploaderDropzone"] {{
 [data-testid="stFileUploader"] button {{ background:{t['surface']} !important;
   color:{t['text2']} !important; border:1px solid {t['border']} !important; }}
 
-/* Fix 6 — hide the radio widget's own (collapsed) label entirely */
+/* Fix 6 -- hide the radio widget's own (collapsed) label entirely */
 div[data-testid="stRadio"] > label,
 div[data-testid="stRadio"] [data-testid="stWidgetLabel"] {{
   display:none !important; height:0; margin:0; padding:0; }}
 
-/* Fix 2 — rail must not stretch to viewport bottom; scroll with the page */
+/* Fix 2 -- rail must not stretch to viewport bottom; scroll with the page */
 [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-of-type,
 [data-testid="stHorizontalBlock"] > [data-testid="column"]:first-of-type {{
   align-self:flex-start !important; height:auto !important; }}
 
-/* Fix 6 — expander header AND expanded content match the theme (no white) */
+/* Fix 6 -- expander header AND expanded content match the theme (no white) */
 [data-testid="stExpander"], [data-testid="stExpander"] details,
 [data-testid="stExpander"] details > div, [data-testid="stExpander"] summary,
 [data-testid="stExpanderDetails"], .streamlit-expanderContent,
@@ -263,7 +263,7 @@ div[data-testid="stRadio"] [data-testid="stWidgetLabel"] {{
   background-color:{t['surface']} !important; border-color:{t['border']} !important;
   color:{t['text2']} !important; }}
 
-/* Fix 1 — compact pagination row (no bordered boxes, small controls) */
+/* Fix 1 -- compact pagination row (no bordered boxes, small controls) */
 .rm-pager [data-testid="stButton"] button,
 .rm-pager [data-testid="baseButton-secondary"] {{ height:32px !important; min-height:32px !important;
   padding:0 8px !important; }}
@@ -271,7 +271,7 @@ div[data-testid="stRadio"] [data-testid="stWidgetLabel"] {{
 .rm-pager [data-testid="stSelectbox"] label {{ display:none !important; }}
 .rm-pager [data-baseweb="select"] > div {{ min-height:32px !important; }}
 
-/* Fix 3/4 — input + uploader spacing/borders consistent */
+/* Fix 3/4 -- input + uploader spacing/borders consistent */
 [data-testid="stTextInput"] {{ margin-top:0 !important; }}
 [data-testid="stFileUploader"] > label, [data-testid="stFileUploader"] [data-testid="stWidgetLabel"] {{
   margin-bottom:8px !important; display:block !important; }}
@@ -317,7 +317,7 @@ def _verdict_badge(v: str) -> str:
 def _chip(pattern: str) -> str:
     col = PATTERN_HUE.get(pattern, T["muted"])
     return (f"<span class='rm-chip' style='background:{col}1A;color:{col};"
-            f"border:1px solid {col}55'>{escape(pattern or '—')}</span>")
+            f"border:1px solid {col}55'>{escape(pattern or '--')}</span>")
 
 
 def _metric_cards(cards) -> None:
@@ -417,7 +417,7 @@ def _paginate(items, key: str):
 
 
 def _call_graph_html(candidate) -> str:
-    """Deterministic static SVG call graph — always centred, always readable.
+    """Deterministic static SVG call graph -- always centred, always readable.
 
     No pyvis, no physics, no JS. candidate (red) -> async_op (gray), plus taint
     (green), lock (amber) and caller (amber) nodes when present.
@@ -425,7 +425,7 @@ def _call_graph_html(candidate) -> str:
     surf = T["surface"]; border = T["border"]; muted = T["muted"]
 
     def _trunc(label: str) -> str:
-        return label if len(label) <= 12 else label[:11] + "\u2026"
+        return label if len(label) <= 12 else label[:11] + "..."
 
     def node(cx, cy, r, fill, label, full):
         return (f'<g><title>{escape(full)}</title>'
@@ -490,7 +490,7 @@ def _analysis(report: ScanReport) -> None:
                 f'{r.verdict.value} · conf {r.confidence:.2f} (±{band}) · ~{r.token_count} tok · '
                 f'{escape(r.model)}</div><div style="margin:0.3rem 0">{escape(r.reasoning)}</div>'
                 f'<div class="rm-code">{escape(steps)}</div></div>', unsafe_allow_html=True)
-            st.caption("Call graph — red=candidate, gray=async handoff, green=taint/lock, amber=caller")
+            st.caption("Call graph -- red=candidate, gray=async handoff, green=taint/lock, amber=caller")
             st.markdown(_call_graph_html(c), unsafe_allow_html=True)
             st.download_button("Export as Semgrep Rule", export_yaml(c),
                                file_name=filename_for(c), mime="text/yaml", key=f"sg_{idx}")
@@ -589,7 +589,7 @@ def page_scan(cfg: dict) -> None:
 
 
 def page_diff() -> None:
-    st.markdown('<div class="rm-h">Diff — compare two kernel trees</div>', unsafe_allow_html=True)
+    st.markdown('<div class="rm-h">Diff -- compare two kernel trees</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     old = c1.text_input("Old tree", value=str(ROOT / "tests" / "sample_kernel_old"))
     new = c2.text_input("New tree", value=str(ROOT / "tests" / "sample_kernel_new"))
@@ -640,7 +640,7 @@ def page_live() -> None:
             st.markdown('<div class="warning-card">Choose a preset or upload a file</div>',
                         unsafe_allow_html=True)
             return
-        with st.spinner(f"scanning {name} …"):
+        with st.spinner(f"scanning {name} ..."):
             report, secs = live_scan.scan_source(src, name, patch_gap=True)
         st.session_state["live_report"] = report
         st.session_state["live_meta"] = (name, secs)
@@ -649,10 +649,10 @@ def page_live() -> None:
     if report is None:
         return
     name, secs = st.session_state.get("live_meta", (name, 0.0))
-    st.markdown(f'<div class="rm-term">[ ok ] {escape(name)} in {secs*1000:.1f}ms — '
+    st.markdown(f'<div class="rm-term">[ ok ] {escape(name)} in {secs*1000:.1f}ms -- '
                 f'{report.candidates_found} candidate(s)</div>', unsafe_allow_html=True)
     if not report.results:
-        st.markdown('<div class="safe-card">No race candidates — looks clean</div>', unsafe_allow_html=True)
+        st.markdown('<div class="safe-card">No race candidates -- looks clean</div>', unsafe_allow_html=True)
         return
     t_res, t_ana = st.tabs(["📊 Results", "🔍 Analysis"])
     with t_res:
@@ -666,7 +666,7 @@ def page_patch() -> None:
     st.markdown('<div class="rm-h">Patch gap analysis</div>', unsafe_allow_html=True)
     report = st.session_state.get("last_report")
     if not report:
-        st.markdown('<div class="rm-empty">Run a scan first — patch-gap results appear here</div>',
+        st.markdown('<div class="rm-empty">Run a scan first -- patch-gap results appear here</div>',
                     unsafe_allow_html=True)
         return
     cands = [r.candidate.model_copy(deep=True) for r in report.results]
@@ -681,7 +681,7 @@ def page_patch() -> None:
     for e in missing:
         st.markdown(f'<div class="critical-card"><b style="color:{T["danger"]}">Missing patch: '
                     f'{escape(str(e["signature_for"]))}</b><br><span style="color:{T["muted"]}">'
-                    f'candidates: {e["count"]} · subsystems: {escape(", ".join(e["subsystems"]) or "—")}'
+                    f'candidates: {e["count"]} · subsystems: {escape(", ".join(e["subsystems"]) or "--")}'
                     f'</span></div>', unsafe_allow_html=True)
 
 
@@ -734,7 +734,7 @@ def render_rail() -> dict:
             res = db_updater.fetch_latest_signatures()
             db_updater.update_local_db(res)
         if res["errors"] and res["updated"] == 0:
-            st.warning("Update failed — using built-in DB")
+            st.warning("Update failed -- using built-in DB")
         else:
             st.success(f"DB updated: {res['updated']} signatures refreshed")
 
@@ -758,7 +758,7 @@ def main() -> None:
     T = active_theme()
     inject_css(T)
 
-    # Zone A — full-width header bar (theme toggle now lives at the rail bottom).
+    # Zone A -- full-width header bar (theme toggle now lives at the rail bottom).
     st.markdown(
         f'<div class="rm-topbar"><div class="rm-logo">'
         f'{LOGO_SVG.format(a=T["accent"], d=T["danger"])} RACEMAP '

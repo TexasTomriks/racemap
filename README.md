@@ -6,17 +6,15 @@ racemap scans Linux kernel source for shared page-cache and zero-copy
 asynchronous patterns that can race. Static analysis does the finding: it
 surfaces candidate sites where shared state is handed to a deferred operation
 without a copy or ownership transfer. A deterministic LLM layer then acts
-strictly as a **triage filter** — it does not find bugs, it only reduces false
+strictly as a **triage filter** -- it does not find bugs, it only reduces false
 positives by judging whether each candidate is already adequately protected.
 
 ![Scan results](docs/screenshots/scan.png)
 
-*A scan of the bundled `tests/sample_kernel` fixtures — 23 candidates, 12
+*A scan of the bundled `tests/sample_kernel` fixtures -- 23 candidates, 12
 likely races, 11 exonerated, matching the figures throughout this README.
-Because the target is one of the two bundled demo trees, a few identifiers
-are shown under generic aliases (`crypto_subsystem` instead of
-`algif_skcipher`, here); see [Web UI](#web-ui) for why, and note that a scan
-of a real kernel tree always shows the real identifiers.*
+Identifiers are shown exactly as they appear in the source, and the engine a
+candidate reports is the engine that produced it.*
 
 ## How it works
 
@@ -24,15 +22,15 @@ racemap is two layers:
 
 **1. Static candidate detection.** A built-in pattern matcher scans the target
 subsystems for shared page-cache and zero-copy async handoff patterns. This
-layer is responsible for recall — it casts a wide net and produces candidates.
+layer is responsible for recall -- it casts a wide net and produces candidates.
 It needs no external toolchain, so results are identical in Docker and on a
 developer box, and every figure in this README comes from it.
 
 The same patterns also ship as Coccinelle semantic patches and Semgrep rules
 under `rules/`. Pass `--external-tools` to run those instead; racemap warns and
 falls back to the built-in matcher if neither `spatch` nor `semgrep` is on PATH.
-Expect *fewer* candidates from that path — on the bundled sample tree the
-published rules report 8 sites against the built-in matcher's 23 — because the
+Expect *fewer* candidates from that path -- on the bundled sample tree the
+published rules report 8 sites against the built-in matcher's 23 -- because the
 rule files encode only the vulnerable shapes, while the built-in matcher also
 surfaces the guarded variants so the triage layer has something to exonerate.
 Both paths feed the same triage and enrichment stages.
@@ -43,23 +41,23 @@ makes runs fully reproducible). The triage layer reduces false positives by
 reasoning over locking and ownership sufficiency: caller-lock traversal, Sparse
 annotations, memory barriers, interrupt-context detection, and workqueue
 detection. It classifies each candidate as *likely race*, *likely safe*, or
-*needs review* — it never generates exploit code.
+*needs review* -- it never generates exploit code.
 
 ## Features
 
 - Multi-backend triage: Ollama / Anthropic / OpenAI / Gemini, with a
   deterministic offline heuristic fallback
 - Export to SARIF 2.1.0, JSON, and CSV
-- Diff mode — compare findings between two kernel trees (new / resolved /
+- Diff mode -- compare findings between two kernel trees (new / resolved /
   persistent)
-- Patch-gap analysis — flag candidates whose known upstream fix is absent
+- Patch-gap analysis -- flag candidates whose known upstream fix is absent
 - Git-log cross-reference for recently-modified hot spots
 - Per-candidate confidence bands (a fixed width per verdict path, narrowing as
-  an LLM backend emits more reasoning steps — not a calibrated statistical
+  an LLM backend emits more reasoning steps -- not a calibrated statistical
   interval)
 - SQLite response cache for fast, repeatable runs
 - Interactive call-graph visualization in the web UI
-- Live "bring your own driver" scan — paste or upload a single `.c` file
+- Live "bring your own driver" scan -- paste or upload a single `.c` file
 
 ![Live scan](docs/screenshots/live_scan.png)
 
@@ -72,7 +70,7 @@ docker build -t racemap .
 docker run --rm racemap scan <path>
 
 # Web UI (overrides the CLI entrypoint, maps the Flask port; RACEMAP_HOST is
-# required — binding to the default 127.0.0.1 inside the container would be
+# required -- binding to the default 127.0.0.1 inside the container would be
 # unreachable from the host despite the port mapping. -p 127.0.0.1:5005:5005
 # keeps the exposure to the host's own loopback: the web UI has no
 # authentication and accepts absolute filesystem paths to scan, so it
@@ -90,7 +88,7 @@ python main.py scan <path>
 
 ## Configuration
 
-racemap runs fully offline with the default `heuristic` backend — no API key
+racemap runs fully offline with the default `heuristic` backend -- no API key
 required, and runs are deterministic.
 
 To use an LLM triage backend, set the matching environment variable (or put it
@@ -102,7 +100,7 @@ in a `.env` file in the project root):
 | Anthropic | `ANTHROPIC_API_KEY` |
 | Gemini | `GEMINI_API_KEY` |
 
-Ollama needs no key — it talks to a local Ollama server.
+Ollama needs no key -- it talks to a local Ollama server.
 
 If a selected backend's key is unset (or the backend is otherwise unavailable),
 racemap automatically falls back to the offline `heuristic` backend and reports
@@ -137,30 +135,43 @@ Run `python main.py --help` (or `<command> --help`) for the full option list.
 
 ## Web UI
 
-racemap ships a Flask web UI (the one shown in the demo video) alongside the
-CLI — Scan, Diff, Live "bring your own driver" scan, Patch Gap, and Cache
-views, plus an interactive per-candidate call-graph.
+racemap ships a Flask web UI alongside the CLI: **Scan a tree**, **Compare two
+trees** and **Bring your own driver**, with a "Missing fixes" view over a scan's
+results, an activity log of recent runs, and an interactive per-candidate call
+graph. The scanned path, kernel version, triage engine, the known-fix check and
+the rule engines are set in the bar above the results; the response cache and
+the known-fix list live in the footer and in Settings.
 
 ```bash
 python web/server.py
 # open http://127.0.0.1:5005
 ```
 
-Note: when the scanned target is one of the bundled demo fixtures
-(`tests/sample_kernel` or `tests/ground_truth`), the web UI displays a few
-identifiers under generic aliases for the on-screen demo (e.g. `ctx->iv` shows
-as `ctx->shared_buf`, `algif_skcipher` shows as `crypto_subsystem`). This is a
-display-only substitution in `web/server.py`; it never touches the underlying
-detector, the CLI, or a scan of a real kernel tree — those always show the
-real identifiers, as named in the [Disclosure](#disclosure) section below.
-The JSON / CSV / SARIF exports are likewise always verbatim: the aliasing is
-view-only, so a downloaded report never matches the on-screen labels for these
-two fixtures.
+The shipped Coccinelle and Semgrep rules are opt-in: **Rule engines** in the UI,
+`--external-tools` on the CLI. The switch reports which of the two the server
+can actually reach -- Coccinelle needs `spatch`, which has no Windows build, so
+on Windows only the Semgrep rules run. Anything skipped is reported alongside
+the scan instead of being folded silently into the result, and a candidate's
+engine is always the engine that produced it: `builtin` for racemap's own
+pattern matcher, which is what runs when neither external engine is requested or
+available.
+
+The triage engine is chosen in the same bar. Engines whose key or local server
+is missing are shown as unavailable, and if one is selected anyway the response
+says so -- `requested`, `effective`, and the reason it fell back -- rather than
+presenting heuristic verdicts as the engine's own. Ollama's model is
+`$RACEMAP_OLLAMA_MODEL` (or `--ollama-model`), and a model that is not pulled is
+named in that message.
 
 An alternate Streamlit dashboard (`src/ui/app.py`, not used in the demo video)
 is also included: `streamlit run src/ui/app.py`.
 
 ## Validation
+
+[`docs/DEMO-CHECKS.md`](docs/DEMO-CHECKS.md) lists what every command below must
+print, which engine runs on which platform, and the results that look like
+failures but are not -- a real kernel subsystem reading 0, or the candidate count
+dropping when the shipped rules are enabled.
 
 Two separate things are measured here; the numbers below come from different
 commands and it is worth keeping them apart.
@@ -168,9 +179,9 @@ commands and it is worth keeping them apart.
 **The ground-truth suite** lives in `tests/ground_truth/` and covers 19 of
 the 20 Coccinelle rules under `rules/coccinelle/`, declared across
 `expected.json` (the algif_skcipher disclosure plus 7 more rules with a
-built-in-matcher fallback — 8 total — so these run in the default hermetic
+built-in-matcher fallback -- 8 total -- so these run in the default hermetic
 `pytest` pass with no kernel toolchain needed) and
-`tests/test_coccinelle_only_rules.py` (11 rules with no fallback — these
+`tests/test_coccinelle_only_rules.py` (11 rules with no fallback -- these
 need `spatch` on `PATH` and skip otherwise, see the v2.7 CHANGELOG entry for
 why CI now installs it). The 20th rule, `io_uring_race`, is deliberately
 excluded from the ground-truth suite: it overlaps another rule's pattern
@@ -180,13 +191,13 @@ isn't independently measured here.
 
 - the reported algif_skcipher race (**CVE-2026-74578**, see
   [Disclosure](#disclosure));
-- four zero-copy attack-surface patterns (A–D);
+- four zero-copy attack-surface patterns (A-D);
 - Dirty Pipe (**CVE-2022-0847**), a `copy_from_user`-under-`mmap_read_lock`
   VMA-stability bug (**CVE-2022-2590**), and the ESP in-place-decryption bug
   Dirty Frag (**CVE-2026-43284**);
 - a Bluetooth `hci_conn` deferred-work UAF (fixed upstream commit
   `42de40abe25d`, no CVE assigned at time of writing);
-- ten rules each derived from a real 2026 upstream fix — a `net/packet`
+- ten rules each derived from a real 2026 upstream fix -- a `net/packet`
   mmap'd-`vnet_hdr` TOCTOU (**CVE-2026-31700**), a non-atomic
   check-then-decrement race (**CVE-2026-43121**), an RCU bare-refcount
   reader race (**CVE-2026-63918**), an RCU list-removal/`call_rcu` mismatch
@@ -199,7 +210,7 @@ isn't independently measured here.
   (**CVE-2026-46180** shape). "Shape" rules generalize the real fix's
   pattern rather than reproducing that exact call site, so they are
   validated against a synthetic fixture built to the same shape, not
-  against the original vulnerable file — see each rule's own header comment
+  against the original vulnerable file -- see each rule's own header comment
   in `rules/coccinelle/` for the specific fix commit it was derived from.
 
 Each carries a vulnerable and a fixed variant, and the scanner must flag the
@@ -209,15 +220,15 @@ former and exonerate the latter. Run it with:
 pytest tests/test_ground_truth.py tests/test_coccinelle_only_rules.py
 ```
 
-(the second file needs `spatch` on `PATH` and skips otherwise — see above).
+(the second file needs `spatch` on `PATH` and skips otherwise -- see above).
 
-`python main.py validate` is the CLI shortcut for the algif pair only — it is
+`python main.py validate` is the CLI shortcut for the algif pair only -- it is
 the fixture tied to the disclosure below, not the whole suite.
 
 **The sample-tree scan** is a demo over `tests/sample_kernel/`, a different set
 of fixtures. It surfaces 12 likely races across 23 candidates, and 0% of the
 candidates carrying a mitigation are misclassified as races (11 mitigated sites,
-0 wrong) — that is the false-positive rate quoted elsewhere, measured against
+0 wrong) -- that is the false-positive rate quoted elsewhere, measured against
 the fixtures' own mitigation annotations rather than against `expected.json`:
 
 ```bash
@@ -235,7 +246,7 @@ accepted the series on 2026-07-17, queuing it for 7.1.y, 6.18.y, 6.12.y,
 HIGH). Note: the CVE record's own description text does not name the
 reporter directly (standard for these records); attribution lives in the
 merged commit's `Reported-by`/`Signed-off-by` trailers instead, not in the
-CVE text itself. Mainline itself was never affected by this specific CVE —
+CVE text itself. Mainline itself was never affected by this specific CVE --
 AIO-on-sockets had already been removed there for unrelated reasons (commit
 `fcc77d33a34c`), which the CVE record cites as reaching the same end state;
 that removal was too invasive to backport to stable as-is, hence the
@@ -248,4 +259,4 @@ letter.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT -- see [LICENSE](LICENSE).

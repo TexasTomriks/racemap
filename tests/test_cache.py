@@ -1,4 +1,4 @@
-"""Part 6 — SQLite triage cache + demo mode."""
+"""Part 6 -- SQLite triage cache + demo mode."""
 
 from pathlib import Path
 

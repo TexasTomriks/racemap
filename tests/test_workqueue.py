@@ -1,4 +1,4 @@
-"""Part 5 — workqueue / deferred-execution pattern detection."""
+"""Part 5 -- workqueue / deferred-execution pattern detection."""
 
 from pathlib import Path
 
